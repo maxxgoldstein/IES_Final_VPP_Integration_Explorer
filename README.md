@@ -43,6 +43,7 @@ Today Con Ed earns a regulated return (9.4% ROE) on substations it builds, but n
 | Path | What it is | Use it for |
 |---|---|---|
 | `README.md` | This file | Start here |
+| `PAPER_DRAFT.md` | Full first draft of the paper (~4,600 words), with open gaps marked ⟦GAP · Owner⟧ | Writing the paper: start here |
 | `PAPER_OUTLINE.md` | 7–10 page outline mapped to the Track 3 guidelines, with the numbers to cite | Writing the paper |
 | `MODEL_SPEC.md` | Every equation, parameter and default, plus a worked example | Methodology section and appendix; checking the math |
 | `DECISIONS.md` | Choices the team made in reviews, and why | Avoid re-arguing settled points |
