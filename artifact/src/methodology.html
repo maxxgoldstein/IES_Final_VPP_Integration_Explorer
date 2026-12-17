@@ -1,0 +1,40 @@
+<div class="math"><h4>Step 1 · Shortfall the VPP must cover</h4>
+<div class="eq"><var>G</var>(<var>t</var>) = <var>S</var><sub>0</sub> + <var>g</var> · (<var>t</var> − <var>t</var><sub>0</sub>),&nbsp;&nbsp; for <var>t</var> = <var>t</var><sub>0</sub> … <var>t</var><sub>0</sub>+<var>D</var>−1</div>
+<p>Peak load minus capability, growing in a straight line. <span class="ex">Parkview: 6 MW in 2029, 8.7 in 2030, 11.4 in 2031.</span></p></div>
+
+<div class="math"><h4>Step 2 · What the upgrade costs customers each year (revenue requirement)</h4>
+<div class="eq"><var>B</var><sub><var>a</var></sub> = <var>K</var> · (1 − (<var>a</var> + ½) / 40),&nbsp;&nbsp; <var>RR</var><sub><var>a</var></sub> = <var>B</var><sub><var>a</var></sub> · <var>w</var> + <var>K</var> / 40,&nbsp;&nbsp; <var>a</var> = 0 … 39</div>
+<div class="eq"><var>w</var> = <var>e</var> · ROE / (1 − τ) + (1 − <var>e</var>) · <var>k</var><sub>d</sub> = 0.48 × 9.4% / (1 − 26.7%) + 0.52 × 4.9% = 8.70%</div>
+<p><var>B</var><sub><var>a</var></sub> is the mid-year undepreciated balance in the asset's <var>a</var>-th year. Customers pay a return <var>w</var> on it (equity return grossed up for income tax τ, plus debt interest) and straight-line depreciation over 40 years. With taxes switched off, <var>w</var> = 7.06%.</p></div>
+
+<div class="math"><h4>Step 3 · Present value and customer savings from waiting</h4>
+<div class="eq"><var>DF</var>(<var>t</var>) = 1 / (1 + <var>r</var>)<sup><var>t</var> − 2025</sup>,&nbsp;&nbsp; <var>r</var> = 7%</div>
+<div class="eq"><var>PV</var><sub>RR</sub>(<var>s</var>) = Σ<sub><var>a</var>=0..39</sub> <var>RR</var><sub><var>a</var></sub> · <var>DF</var>(<var>s</var> + <var>a</var>)&nbsp;&nbsp;&nbsp; <var>Savings</var>(<var>D</var>) = <var>PV</var><sub>RR</sub>(<var>t</var><sub>0</sub>) − <var>PV</var><sub>RR</sub>(<var>t</var><sub>0</sub> + <var>D</var>)</div>
+<p>The whole charge stream shifts <var>D</var> years later; nothing is avoided outright. <span class="ex">Parkview: <var>PV</var><sub>RR</sub>(2029) = $189.3M; built in 2032 instead, savings = $34.8M, or 17% of the $202M cost.</span></p></div>
+
+<div class="math"><h4>Step 4 · Splitting the savings</h4>
+<div class="eq"><var>I</var> = α · <var>Savings</var>,&nbsp;&nbsp; <var>Keep</var> = κ · <var>I</var>,&nbsp;&nbsp; <var>Pool</var> = (1 − κ) · <var>I</var>,&nbsp;&nbsp; <var>Ratepayers</var> = <var>Savings</var> − <var>I</var></div>
+<p>α is Con Ed's incentive (% of customer savings), κ the share it keeps as profit. <span class="ex">Parkview: <var>I</var> = 0.8 × 34.8 = $27.8M; Con Ed keeps $13.9M; VPP pool $13.9M; ratepayers keep $7.0M.</span></p></div>
+
+<div class="math"><h4>Step 5 · How many customers enroll at a given price</h4>
+<div class="eq"><var>s</var>(<var>p</var>) = <var>s</var><sub>max</sub> / (1 + e<sup>−(<var>p</var> − 105)/35</sup>),&nbsp;&nbsp; <var>E</var>(<var>p</var>) = (<var>C</var> + <var>S</var><sub>0</sub>) · [ <var>s</var>(<var>p</var>) − <var>s</var>(90) ]</div>
+<p><var>s</var>(<var>p</var>) is the share of network peak that enrolls at <var>p</var> $/kW-yr (an S-curve with ceiling <var>s</var><sub>max</sub> = 20%). Calibration: <var>s</var>(90) = 7.9%, matching Con Ed's 998 MW of demand response (7.9% of its 12,690 MW peak) at about $90/kW-yr today. Only capacity above today's level counts as new.</p></div>
+
+<div class="math"><h4>Step 6 · Firm capacity</h4>
+<div class="eq"><var>ρ</var>(<var>t</var>) = min(0.95, <var>ρ</var><sub>0</sub> + 0.01 · (<var>t</var> − 2026)),&nbsp;&nbsp; <var>F</var>(<var>t</var>) = <var>E</var> · <var>ρ</var>(<var>t</var>)</div>
+<p><var>ρ</var><sub>0</sub> = 45%, 75% or 90%, improving one point a year as programs mature.</p></div>
+
+<div class="math"><h4>Step 7 · What the program costs</h4>
+<div class="eq"><var>Cost</var>(<var>p</var>, <var>D</var>) = Σ<sub><var>t</var>=<var>t</var><sub>0</sub>..<var>t</var><sub>0</sub>+<var>D</var>−1</sub> [ <var>p</var> · <var>E</var> + <var>f</var> · <var>F</var>(<var>t</var>) ] · <var>DF</var>(<var>t</var>) + max(0, <var>E</var> − <var>X</var>) · σ · <var>c</var><sub>dev</sub> · <var>DF</var>(<var>t</var><sub>0</sub>)</div>
+<p>Payments to every enrolled kW, an aggregator fee <var>f</var> = $20 per firm kW-yr, and a one-time subsidy σ on new devices beyond the <var>X</var> MW already installed (<var>c</var><sub>dev</sub> = $4,592/kW). 100% installed = <var>G</var>(<var>t</var><sub>0</sub>+3) / 0.75. <span class="ex">Parkview: 14.1 / 0.75 = 18.8 MW; default 50% = 9.4 MW.</span></p></div>
+
+<div class="math"><h4>Step 8 · Solve for the price, then test the deferral</h4>
+<div class="eq"><var>p</var>* = max { <var>p</var> ∈ [0, 2000] : <var>Cost</var>(<var>p</var>, <var>D</var>) ≤ <var>Pool</var> }&nbsp;&nbsp;&nbsp; Funded ⇔ <var>F</var>(<var>t</var>) ≥ <var>G</var>(<var>t</var>) for every deferred year</div>
+<p>Found by bisection. If the target <var>D</var> isn't funded, the tool reports the longest shorter <var>D</var> that is, and the money needed for the target: <var>Cost</var>(<var>p</var><sub>min</sub>, <var>D</var>), where <var>p</var><sub>min</sub> is the lowest price whose firm capacity covers every year. If even <var>s</var><sub>max</sub> can't cover it, no price works. <span class="ex">Parkview: <var>p</var>* = $166/kW-yr, <var>E</var> = 180 × (17.1% − 7.9%) = 16.5 MW, firm 12.9–13.2 MW against a 6–11.4 MW shortfall: funded.</span></p></div>
+
+<div class="math"><h4>Step 9 · Who is better off</h4>
+<div class="eq"><var>NI</var><sub><var>a</var></sub> = <var>B</var><sub><var>a</var></sub> · <var>e</var> · ROE,&nbsp;&nbsp; <var>Lost</var> = <var>PV</var><sub>NI</sub>(<var>t</var><sub>0</sub>) − <var>PV</var><sub>NI</sub>(<var>t</var><sub>0</sub> + <var>D</var>),&nbsp;&nbsp; Δ<sub>Con Ed</sub> = <var>Keep</var> − <var>Lost</var></div>
+<p>Con Ed still builds later, so it doesn't lose its earnings; it earns them later, worth less today. Ratepayers gain <var>Savings</var> − <var>I</var>; VPP providers receive the pool. Per-customer figures divide by 3.7M Con Ed customers and <var>D</var> years, since upgrades are recovered system-wide. <span class="ex">Parkview: <var>Lost</var> = $69.6M − $56.8M = $12.8M; Δ<sub>Con Ed</sub> = 13.9 − 12.8 = +$1.1M; ratepayers +$7.0M ($0.63 per customer per year); VPP providers $13.9M.</span></p></div>
+
+<div class="math"><h4>Not modeled</h4>
+<p>Hourly dispatch and event hours, feeder power flow, rebound after events, inflation, property taxes, NYISO capacity revenue for VPPs, and partial deferral (the whole upgrade moves or none of it does).</p></div>

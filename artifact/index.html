@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VPP deferral incentive explorer</title>
+<meta name="claude:search" content="A decision tool for a Con Edison distribution planner: build a substation upgrade on schedule, or defer it with virtual power plants paid for by a share of the customer savings. Two New York City nodes (Parkview, Bronx; Bensonhurst, Brooklyn) with street-map style node maps, incentive tradeoff controls, a firm VPP capacity vs. shortfall chart, a recommendation with next steps, and stakeholder outcomes for ratepayers, Con Ed and VPP providers. Sources tab with sortable, filterable status pills and the model's full math.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#151817);--ink:light-dark(#121614,#e9ecea);--mute:light-dark(#5b625e,#a3aba6);--plane:light-dark(#f3f5f3,#1f2421);--line:light-dark(#d6dbd7,#333a36);
+--vpp:light-dark(#1f5fbf,#7fb0ff);--vppbg:light-dark(#dce8fa,#1d2c44);--vpp2:light-dark(#4f86d9,#a9c9ff);
+--good:light-dark(#17703f,#6fd39a);--goodbg:light-dark(#dff3e6,#173323);--bad:light-dark(#b42318,#ff8f84);--badbg:light-dark(#fbe3e0,#3a1d1a);
+--rp:light-dark(#6d3fb5,#b99af0);--rpbg:light-dark(#efe8fa,#2b2140);--ce:light-dark(#b35c00,#f2a65a);--cebg:light-dark(#fbeedd,#3a2a17);
+--teal:light-dark(#0f766e,#5fd0c4);--tealbg:light-dark(#dcf3f0,#15302d);--amber:light-dark(#8a5a00,#f0c060);--amberbg:light-dark(#fbf0d6,#352a12);
+--mland:light-dark(#f1efe9,#22262a);--mwater:light-dark(#a9d3f5,#17324a);--mpark:light-dark(#cdebc5,#1d3a24);--mroad:light-dark(#ffffff,#3a4046);--mroadedge:light-dark(#dcd8cf,#2a2f34);--mhwy:light-dark(#fbd56b,#8a7230);--mhwyedge:light-dark(#e5b840,#6d5a25);--mlab:light-dark(#5f6368,#b0b6bb);--mpin:light-dark(#d93025,#ff6b5e);--shadow:light-dark(rgba(20,30,25,.10),rgba(0,0,0,.45))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(16px,2.4vw,32px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;font-weight:500;margin:0 0 10px}
+h2{font-size:clamp(20px,2.2vw,26px);line-height:1.15;font-weight:500;margin:0 0 6px}
+h3{font-size:16px;margin:0 0 6px;font-weight:700}
+p{margin:0 0 8px;max-width:72ch}
+.mute{color:var(--mute)}.small{font-size:14px}
+a{color:inherit}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--vpp);margin:0 0 4px}
+.lede{font-size:clamp(17px,1.6vw,19px);line-height:1.45;max-width:66ch;margin:0 0 8px}
+.qrow{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 4px}
+.q{flex:1 1 220px;border:1.5px solid var(--line);padding:10px 14px}
+.q b{display:block;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.q span{font-size:15px}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:2px solid var(--ink);margin-top:18px}
+nav.tabs a{padding:10px 16px;min-height:44px;text-decoration:none;font-weight:700;border:2px solid transparent;border-bottom:0;margin-bottom:-2px}
+nav.tabs a[aria-current=page]{border-color:var(--ink);background:var(--bg)}
+:focus-visible{outline:3px solid var(--vpp);outline-offset:2px}
+section[hidden],[hidden]{display:none!important}
+.sec{font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin:0 0 12px;color:var(--mute)}
+.card{border:1.5px solid var(--line);padding:clamp(14px,2vw,22px);margin-top:18px;background:var(--bg)}
+.card.lift{box-shadow:0 1px 2px var(--shadow),0 8px 24px var(--shadow)}
+/* node overview */
+.over{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:start}
+@media(max-width:860px){.over{grid-template-columns:minmax(0,1fr)}}
+.mapbox{position:relative;border:1px solid var(--line);box-shadow:0 1px 3px var(--shadow);overflow:hidden}
+.map{width:100%;display:block;aspect-ratio:4/3;background:var(--mland)}
+.map text{font-family:Roboto,"Hanken Grotesk",system-ui,sans-serif}
+.map .nb{font-size:11px;fill:var(--mlab);font-weight:500;paint-order:stroke;stroke:var(--mland);stroke-width:3px}
+.map .wl{font-size:10px;fill:light-dark(#4a7fb0,#7fb0dd);font-style:italic}
+.map .rl{font-size:8.5px;fill:var(--mlab)}
+.map .pk{font-size:9px;fill:light-dark(#3c7a36,#8fd18a);font-weight:500}
+.map .pinlab{font-size:12px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--mland);stroke-width:3.5px}
+.mapnote{position:absolute;left:8px;bottom:6px;font-size:11px;color:var(--mlab);background:color-mix(in srgb,var(--mland) 85%,transparent);padding:1px 6px}
+.mapkey{position:absolute;right:8px;top:8px;font-size:11px;background:var(--bg);border:1px solid var(--line);padding:4px 8px;display:flex;gap:10px}
+.mapkey i{display:inline-block;width:14px;height:10px;margin-right:4px;vertical-align:-1px}
+.nname{font-size:clamp(24px,2.6vw,30px);font-weight:500;margin:0 0 4px}
+.beats{display:grid;gap:0;margin-top:10px}
+.beat{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:14px;padding:10px 0;border-top:1px solid var(--line);align-items:baseline}
+.beat b{font-size:clamp(22px,2.4vw,28px);font-weight:500;line-height:1.1;font-variant-numeric:tabular-nums}
+.beat b.bad{color:var(--bad)}.beat b.vp{color:var(--vpp)}
+.beat span{font-size:15px}
+.beat em{display:block;font-style:normal;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
+@media(max-width:520px){.beat{grid-template-columns:minmax(0,1fr);gap:2px}}
+.nodebot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(16px,3vw,36px);margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+@media(max-width:820px){.nodebot{grid-template-columns:minmax(0,1fr)}}
+.pop b{font-size:clamp(26px,3vw,34px);font-weight:500;font-variant-numeric:tabular-nums;margin-right:8px}.pop span{color:var(--mute);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips span{font-size:13px;padding:3px 10px;background:var(--plane)}
+.needline{font-size:13px;color:var(--bad);margin-top:8px}
+.tl{list-style:none;margin:0;padding:0}.tl li{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.tl li b{color:var(--bad);font-variant-numeric:tabular-nums}
+/* controls */
+.ctl{padding:16px 18px;margin-top:18px}
+.ctl.core{background:var(--plane);border-left:5px solid var(--ink)}
+.ctl.tech{border:1.5px dashed var(--line);margin-top:10px}
+.cg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 28px;align-items:start}
+@media(max-width:860px){.cg{grid-template-columns:minmax(0,1fr)}}
+.c{padding:4px 0;display:flex;flex-direction:column}
+.c .lh{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;min-height:46px}.c .lh>:first-child{flex:1 1 auto}.c .lh output{flex:0 0 auto}
+.c label,.lab{font-weight:700;font-size:15px;line-height:1.25}
+.ctl.core .c label{font-size:16px}
+.c output{font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:40px;margin:2px 0;accent-color:var(--vpp)}
+.hint{font-size:13px;color:var(--mute);margin:2px 0 0;line-height:1.4}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.c .pills{min-height:40px;margin:2px 0 8px;align-items:center}
+.pills button{font:inherit;font-size:14px;min-height:40px;padding:6px 12px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.pills button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+details.adv{margin-top:8px}details.adv summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+/* chart */
+.charthead{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-end}
+.def{font-size:14px;color:var(--mute);max-width:70ch;margin:2px 0 0}
+.def b{color:var(--ink)}
+.chart{width:100%;height:420px;display:block;margin-top:10px}
+.chart text{fill:var(--mute);font:13px "Hanken Grotesk",system-ui,sans-serif}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:14px;height:12px;margin-right:6px;vertical-align:-1px}
+/* recommendation */
+.rec{margin-top:18px;border:1.5px solid var(--line);border-left-width:8px}
+.rec.good{border-left-color:var(--good)}.rec.mid{border-left-color:var(--amber)}.rec.bad{border-left-color:var(--bad)}
+.rechead{padding:16px 18px 12px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px}
+@media(max-width:820px){.rechead{grid-template-columns:minmax(0,1fr)}}
+.rec .kicker{font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
+.rec h2{font-size:clamp(24px,2.8vw,32px);margin:2px 0 6px}
+.rec.good h2{color:var(--good)}.rec.bad h2{color:var(--bad)}.rec.mid h2{color:var(--amber)}
+.rec p{margin:0;font-size:16px}
+.steps{margin:0;padding-left:20px;font-size:15px}.steps li{margin:3px 0}
+.who3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--line)}
+@media(max-width:620px){.who3{grid-template-columns:minmax(0,1fr)}}
+.who3 div{padding:12px 18px;border-top:5px solid var(--line)}
+.who3 div+div{border-left:1px solid var(--line)}
+.who3 div.rp{border-top-color:var(--rp)}.who3 div.ce{border-top-color:var(--ce)}.who3 div.vp{border-top-color:var(--vpp)}
+.who3 b{display:block;font-size:14px}.who3 strong{display:block;font-size:24px;font-weight:500;font-variant-numeric:tabular-nums}
+.who3 .y{color:var(--good)}.who3 .x{color:var(--bad)}.who3 .z{color:var(--mute)}
+.who3 small{font-size:13px;color:var(--mute)}
+.tag{font-size:13px;font-weight:700;padding:3px 10px;color:var(--bg);white-space:nowrap;display:inline-block}
+.tag.good{background:var(--good)}.tag.bad{background:var(--bad)}.tag.mid{background:var(--amber)}
+/* money flow */
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:12px}
+@media(max-width:820px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.flow div{padding:12px 14px;position:relative;background:var(--plane);border-right:3px solid var(--bg)}
+.flow div::after{content:"→";position:absolute;right:-12px;top:50%;transform:translateY(-50%);font-weight:700;color:var(--mute);z-index:1}
+.flow div:last-child::after{content:none}
+.flow b{display:block;font-size:clamp(22px,2.4vw,28px);font-weight:500;font-variant-numeric:tabular-nums}
+.flow span{font-size:13px;color:var(--mute)}
+.flow .k0{background:var(--plane)}.flow .k1{background:var(--cebg)}.flow .k2{background:var(--vppbg)}.flow .k3{background:var(--rpbg)}
+.split{display:flex;height:64px;margin:14px 0 6px;font-size:15px;font-weight:700;border-radius:4px;overflow:hidden}
+.split div{display:flex;flex-direction:column;justify-content:center;padding:0 12px;overflow:hidden;white-space:nowrap;color:var(--bg);line-height:1.2}
+.split div small{font-weight:500;font-size:12px;opacity:.9}
+/* stakeholders */
+.sp{display:inline-block;font-size:13px;font-weight:700;padding:1px 9px;margin:2px 2px 0 0;color:var(--bg)}
+.sp.rp{background:var(--rp)}.sp.ce{background:var(--ce)}.sp.vp{background:var(--vpp)}
+.pills.sk .rp{border-color:var(--rp);color:var(--rp)}.pills.sk .ce{border-color:var(--ce);color:var(--ce)}.pills.sk .vp{border-color:var(--vpp);color:var(--vpp)}
+.pills.sk .rp[aria-pressed=true]{background:var(--rp);color:var(--bg)}.pills.sk .ce[aria-pressed=true]{background:var(--ce);color:var(--bg)}.pills.sk .vp[aria-pressed=true]{background:var(--vpp);color:var(--bg)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.up{background:var(--goodbg);color:var(--good);font-weight:700}
+td.down{background:var(--badbg);color:var(--bad);font-weight:700}
+#stake th:not(:first-child){text-align:right}
+/* sources */
+.k{font-size:12px;font-weight:700;padding:2px 9px;white-space:nowrap;border-radius:999px;display:inline-block}
+.k.public{background:var(--vppbg);color:var(--vpp)}
+.k.derived{background:var(--tealbg);color:var(--teal)}
+.k.proxy{background:var(--amberbg);color:var(--amber)}
+.k.assumption{background:var(--plane);color:var(--mute);border:1px dashed var(--mute)}
+.k.need{background:var(--bad);color:var(--bg)}
+tr.needrow td{background:var(--badbg)}
+tr.needrow td:first-child{box-shadow:inset 4px 0 0 var(--bad);color:var(--bad);font-weight:700}
+#srct th button{font:inherit;font-weight:700;background:none;border:0;color:inherit;cursor:pointer;padding:0;min-height:32px;display:inline-flex;gap:4px;align-items:center}
+.fbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.fbar button{font:inherit;font-size:13px;font-weight:700;min-height:36px;padding:4px 12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;border-radius:999px}
+.fbar button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.story{background:var(--plane);padding:14px 16px}
+.math{border-top:1px solid var(--line);padding:12px 0}
+.math h4{margin:0 0 4px;font-size:16px}
+.eq{font-family:"Cambria Math","STIX Two Math",Georgia,serif;font-size:17px;background:var(--plane);padding:8px 12px;margin:6px 0;overflow-x:auto;white-space:nowrap}
+.eq var{font-style:italic}
+.math p,.math li{font-size:15px}
+.ex{font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band" style="padding-bottom:0"><div class="wrap">
+<p class="eyebrow">Con Edison planning decision · node by node</p>
+<h1>Build the upgrade on schedule, or defer it with VPPs?</h1>
+<p class="lede">Today Con Ed earns a return on substations it builds, not on VPP capacity it buys, so poles and wires win by default. This tool tests a new incentive: the regulator lets Con Ed keep a share of the customer savings from deferring an upgrade. Set the terms below and get a recommendation for this node.</p>
+<div class="qrow">
+<div class="q"><b>1 · The node</b><span>Where is the network short, and what would the fix cost?</span></div>
+<div class="q"><b>2 · The incentive</b><span>How much of the savings does Con Ed get, and how much does it pass to customers?</span></div>
+<div class="q"><b>3 · The call</b><span>Defer or build, and who comes out ahead: <span class="sp rp">Ratepayers</span><span class="sp ce">Con Ed</span><span class="sp vp">VPP providers</span></span></div>
+</div>
+<nav class="tabs" aria-label="Case studies">
+<a href="#parkview" id="t-parkview">Parkview, Bronx</a>
+<a href="#bensonhurst" id="t-bensonhurst">Bensonhurst, Brooklyn</a>
+<a href="#sources" id="t-sources">Sources, assumptions and methodology</a>
+</nav>
+</div></header>
+<main>
+<section id="v-node" class="band"><div class="wrap">
+
+<div class="card" style="margin-top:0">
+<h2 class="sec">1 · Node overview</h2>
+<div class="over">
+<div class="mapbox"><svg class="map" id="map" viewBox="0 0 400 300" role="img" aria-label="Street-map style schematic of the node's approximate served area"></svg>
+<div class="mapkey"><span><i style="background:var(--vpp);opacity:.3;border:1.5px dashed var(--vpp)"></i>Served area (approx.)</span></div>
+<div class="mapnote">Schematic street map · not to scale</div></div>
+<div><p class="eyebrow" id="nwhere"></p><h3 id="nname" class="nname"></h3><div class="beats" id="beats"></div></div>
+</div>
+<div class="nodebot">
+<div><h3>Who it serves</h3><div class="pop"><b id="popn"></b><span id="popl"></span></div><div class="chips" id="hoods"></div><p class="needline" id="hoodneed"></p></div>
+<div><h3>Stress history</h3><ol class="tl" id="tl"></ol></div>
+</div>
+</div>
+
+<div class="ctl core">
+<h2 class="sec">2 · Incentive tradeoffs</h2>
+<div class="cg">
+<div class="c"><div class="lh"><label for="target">How long should the upgrade be deferred?</label><output id="target-o"></output></div><input type="range" id="target" min="1" max="15" step="1"><p class="hint">Longer deferrals save more, because the bill is paid later. They also need more VPP capacity as load grows.</p></div>
+<div class="c"><div class="lh"><label for="reward">Con Ed's incentive, % of customer savings</label><output id="reward-o"></output></div><input type="range" id="reward" min="0" max="100" step="5"><p class="hint">What the regulator lets Con Ed claim from the savings. NY today: 30%. BQDM: 50%.</p></div>
+<div class="c"><div class="lh"><label for="keep">% of incentive Con Ed keeps as profit</label><output id="keep-o"></output></div><input type="range" id="keep" min="10" max="90" step="10"><p class="hint">The rest becomes the VPP incentive pool that pays customers.</p></div>
+</div></div>
+<div class="ctl tech">
+<h2 class="sec">Program design and technical inputs</h2>
+<div class="cg">
+<div class="c"><div class="lh"><label for="subsidy">Con Ed pays for new devices</label><output id="subsidy-o"></output></div><input type="range" id="subsidy" min="0" max="50" step="5"><p class="hint">% of a new home battery's cost ($4,592 per kW) paid from the VPP pool.</p></div>
+<div class="c"><div class="lh"><label for="inst">Capacity already installed</label><output id="inst-o"></output></div><input type="range" id="inst" min="0" max="100" step="5"><p class="hint">Batteries and smart devices already in homes; they need no purchase subsidy. 100% = enough for a 4-year deferral at 75% reliability.</p></div>
+<div class="c"><div class="lh"><span class="lab">Reliability of enrolled capacity</span></div><div class="pills" id="rel" role="group" aria-label="Reliability"><button type="button" data-v="low">Low 45%</button><button type="button" data-v="med">Medium 75%</button><button type="button" data-v="high">High 90%</button></div><p class="hint">Share of enrolled kW that shows up when called.</p></div>
+</div>
+<details class="adv"><summary>More inputs</summary><div class="cg">
+<div class="c"><div class="lh"><label for="g">Shortfall growth, MW a year</label><output id="g-o"></output></div><input type="range" id="g" min="0" max="10" step="0.25"><p class="hint">How fast peak load outgrows the network.</p></div>
+<div class="c"><div class="lh"><label for="smax">Most VPP a network could reach, % of peak</label><output id="smax-o"></output></div><input type="range" id="smax" min="10" max="30" step="1"><p class="hint">Ceiling on enrollment at any price.</p></div>
+<div class="c"><div class="lh"><label for="tax" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="tax" style="width:22px;height:22px"> Include Con Ed's income taxes in customer charges</label></div></div>
+</div></details>
+</div>
+
+<div class="card lift">
+<div class="charthead"><div><h2 class="sec" style="margin-bottom:4px">3 · Does the VPP cover the gap?</h2>
+<h2 style="margin:0">Firm VPP capacity vs. the shortfall</h2>
+<p class="def"><b>Shortfall</b> = how far peak load on the hottest afternoon exceeds what the network's equipment can safely carry. Without the upgrade, that many MW must come off the grid at peak. Firm VPP capacity has to stay above the line every deferred year.</p></div></div>
+<svg class="chart" id="chart" role="img" aria-label="Shortfall and firm VPP capacity by year"></svg>
+<div class="legend"><span><i style="background:var(--bad);height:3px;vertical-align:3px"></i>Shortfall to cover</span><span><i style="background:linear-gradient(var(--vpp2),var(--vpp))"></i>Firm VPP capacity</span><span><i style="background:var(--vppbg)"></i>Enrolled (before reliability)</span><span><i style="background:var(--plane);border:1px solid var(--line)"></i>Years deferred</span></div>
+</div>
+
+<div class="rec" id="rec">
+<div class="rechead">
+<div><span class="kicker">Recommendation for this node</span><h2 id="rech"></h2><p id="recp"></p><p style="margin-top:8px"><span class="tag" id="tag"></span></p></div>
+<div><span class="kicker">Next steps</span><ol class="steps" id="steps"></ol></div>
+</div>
+<div class="who3" id="who3"></div>
+</div>
+
+<div class="card">
+<h2>Where the savings go</h2>
+<p class="def" id="pooltxt"></p>
+<div class="flow" id="flow"></div>
+<div class="split" id="split"></div>
+</div>
+
+<div class="card">
+<div class="charthead"><h2 style="margin:0">Who's better off</h2>
+<div class="pills sk" id="who" role="group" aria-label="Stakeholder"><button type="button" data-v="rp" class="rp">Ratepayers</button><button type="button" data-v="ce" class="ce">Con Ed</button><button type="button" data-v="vpp" class="vp">VPP providers</button></div></div>
+<div class="scroll" style="margin-top:10px"><table id="stake"></table></div>
+<p class="mute small" style="margin-top:6px">Green = better than building on schedule; red = worse. Present values in 2026 dollars.</p>
+</div>
+</div></section>
+
+<section id="v-sources" class="band" hidden><div class="wrap">
+<h2>Sources, assumptions and methodology</h2>
+<div class="story" style="margin:10px 0 20px">
+<h3>The idea in plain words</h3>
+<ol class="small" style="margin:0;padding-left:20px">
+<li>A neighborhood's wires will be overloaded on the hottest afternoons. The usual fix is a costly upgrade that customers pay for over 40 years.</li>
+<li>If the upgrade waits, customers pay later, and money paid later costs less. That difference is the customer savings.</li>
+<li>The regulator gives Con Ed a share of those savings as an incentive. Con Ed keeps some as profit and uses the rest to pay customers whose batteries and smart devices cut load on call: a virtual power plant (VPP).</li>
+<li>More money brings more sign-ups. Only the share that reliably shows up counts.</li>
+<li>If that reliable capacity covers the shortfall every deferred year, the upgrade can wait. Then we check who is better off than if Con Ed built on schedule.</li>
+</ol>
+</div>
+<h3>Where every number comes from</h3>
+<div class="fbar" id="fbar" role="group" aria-label="Filter by status"></div>
+<div class="scroll"><table class="stack" id="srct"><thead><tr><th><button type="button" data-c="0">Input <span aria-hidden="true">↕</span></button></th><th>Value</th><th><button type="button" data-c="2">Status <span aria-hidden="true">↕</span></button></th><th>Source</th></tr></thead><tbody id="src"></tbody></table></div>
+<p class="mute small" style="margin-top:6px">Public = filing or official source · Derived = calculated from public numbers · Proxy = nearby or broader area · Assumption = our choice · <b style="color:var(--bad)">Data need = for the team to source</b>. Click a column heading to sort.</p>
+
+<h3 style="margin-top:28px">Methodology: the math behind the model</h3>
+<p class="small">Money is in millions of 2026 dollars, capacity in MW, years are calendar years. Symbols: <var>K</var> upgrade cost, <var>C</var> network capability, <var>S</var><sub>0</sub> first-year shortfall, <var>g</var> shortfall growth, <var>t</var><sub>0</sub> year the upgrade is needed, <var>D</var> deferral length. The worked example is Parkview at the default settings (3-year deferral, 80% incentive, 50% kept, medium reliability, 9.4 MW installed, 30% subsidy).</p>
+<div class="math"><h4>Step 1 · Shortfall the VPP must cover</h4>
+<div class="eq"><var>G</var>(<var>t</var>) = <var>S</var><sub>0</sub> + <var>g</var> · (<var>t</var> − <var>t</var><sub>0</sub>),&nbsp;&nbsp; for <var>t</var> = <var>t</var><sub>0</sub> … <var>t</var><sub>0</sub>+<var>D</var>−1</div>
+<p>Peak load minus capability, growing in a straight line. <span class="ex">Parkview: 6 MW in 2029, 8.7 in 2030, 11.4 in 2031.</span></p></div>
+
+<div class="math"><h4>Step 2 · What the upgrade costs customers each year (revenue requirement)</h4>
+<div class="eq"><var>B</var><sub><var>a</var></sub> = <var>K</var> · (1 − (<var>a</var> + ½) / 40),&nbsp;&nbsp; <var>RR</var><sub><var>a</var></sub> = <var>B</var><sub><var>a</var></sub> · <var>w</var> + <var>K</var> / 40,&nbsp;&nbsp; <var>a</var> = 0 … 39</div>
+<div class="eq"><var>w</var> = <var>e</var> · ROE / (1 − τ) + (1 − <var>e</var>) · <var>k</var><sub>d</sub> = 0.48 × 9.4% / (1 − 26.7%) + 0.52 × 4.9% = 8.70%</div>
+<p><var>B</var><sub><var>a</var></sub> is the mid-year undepreciated balance in the asset's <var>a</var>-th year. Customers pay a return <var>w</var> on it (equity return grossed up for income tax τ, plus debt interest) and straight-line depreciation over 40 years. With taxes switched off, <var>w</var> = 7.06%.</p></div>
+
+<div class="math"><h4>Step 3 · Present value and customer savings from waiting</h4>
+<div class="eq"><var>DF</var>(<var>t</var>) = 1 / (1 + <var>r</var>)<sup><var>t</var> − 2025</sup>,&nbsp;&nbsp; <var>r</var> = 7%</div>
+<div class="eq"><var>PV</var><sub>RR</sub>(<var>s</var>) = Σ<sub><var>a</var>=0..39</sub> <var>RR</var><sub><var>a</var></sub> · <var>DF</var>(<var>s</var> + <var>a</var>)&nbsp;&nbsp;&nbsp; <var>Savings</var>(<var>D</var>) = <var>PV</var><sub>RR</sub>(<var>t</var><sub>0</sub>) − <var>PV</var><sub>RR</sub>(<var>t</var><sub>0</sub> + <var>D</var>)</div>
+<p>The whole charge stream shifts <var>D</var> years later; nothing is avoided outright. <span class="ex">Parkview: <var>PV</var><sub>RR</sub>(2029) = $189.3M; built in 2032 instead, savings = $34.8M, or 17% of the $202M cost.</span></p></div>
+
+<div class="math"><h4>Step 4 · Splitting the savings</h4>
+<div class="eq"><var>I</var> = α · <var>Savings</var>,&nbsp;&nbsp; <var>Keep</var> = κ · <var>I</var>,&nbsp;&nbsp; <var>Pool</var> = (1 − κ) · <var>I</var>,&nbsp;&nbsp; <var>Ratepayers</var> = <var>Savings</var> − <var>I</var></div>
+<p>α is Con Ed's incentive (% of customer savings), κ the share it keeps as profit. <span class="ex">Parkview: <var>I</var> = 0.8 × 34.8 = $27.8M; Con Ed keeps $13.9M; VPP pool $13.9M; ratepayers keep $7.0M.</span></p></div>
+
+<div class="math"><h4>Step 5 · How many customers enroll at a given price</h4>
+<div class="eq"><var>s</var>(<var>p</var>) = <var>s</var><sub>max</sub> / (1 + e<sup>−(<var>p</var> − 105)/35</sup>),&nbsp;&nbsp; <var>E</var>(<var>p</var>) = (<var>C</var> + <var>S</var><sub>0</sub>) · [ <var>s</var>(<var>p</var>) − <var>s</var>(90) ]</div>
+<p><var>s</var>(<var>p</var>) is the share of network peak that enrolls at <var>p</var> $/kW-yr (an S-curve with ceiling <var>s</var><sub>max</sub> = 20%). Calibration: <var>s</var>(90) = 7.9%, matching Con Ed's 998 MW of demand response (7.9% of its 12,690 MW peak) at about $90/kW-yr today. Only capacity above today's level counts as new.</p></div>
+
+<div class="math"><h4>Step 6 · Firm capacity</h4>
+<div class="eq"><var>ρ</var>(<var>t</var>) = min(0.95, <var>ρ</var><sub>0</sub> + 0.01 · (<var>t</var> − 2026)),&nbsp;&nbsp; <var>F</var>(<var>t</var>) = <var>E</var> · <var>ρ</var>(<var>t</var>)</div>
+<p><var>ρ</var><sub>0</sub> = 45%, 75% or 90%, improving one point a year as programs mature.</p></div>
+
+<div class="math"><h4>Step 7 · What the program costs</h4>
+<div class="eq"><var>Cost</var>(<var>p</var>, <var>D</var>) = Σ<sub><var>t</var>=<var>t</var><sub>0</sub>..<var>t</var><sub>0</sub>+<var>D</var>−1</sub> [ <var>p</var> · <var>E</var> + <var>f</var> · <var>F</var>(<var>t</var>) ] · <var>DF</var>(<var>t</var>) + max(0, <var>E</var> − <var>X</var>) · σ · <var>c</var><sub>dev</sub> · <var>DF</var>(<var>t</var><sub>0</sub>)</div>
+<p>Payments to every enrolled kW, an aggregator fee <var>f</var> = $20 per firm kW-yr, and a one-time subsidy σ on new devices beyond the <var>X</var> MW already installed (<var>c</var><sub>dev</sub> = $4,592/kW). 100% installed = <var>G</var>(<var>t</var><sub>0</sub>+3) / 0.75. <span class="ex">Parkview: 14.1 / 0.75 = 18.8 MW; default 50% = 9.4 MW.</span></p></div>
+
+<div class="math"><h4>Step 8 · Solve for the price, then test the deferral</h4>
+<div class="eq"><var>p</var>* = max { <var>p</var> ∈ [0, 2000] : <var>Cost</var>(<var>p</var>, <var>D</var>) ≤ <var>Pool</var> }&nbsp;&nbsp;&nbsp; Funded ⇔ <var>F</var>(<var>t</var>) ≥ <var>G</var>(<var>t</var>) for every deferred year</div>
+<p>Found by bisection. If the target <var>D</var> isn't funded, the tool reports the longest shorter <var>D</var> that is, and the money needed for the target: <var>Cost</var>(<var>p</var><sub>min</sub>, <var>D</var>), where <var>p</var><sub>min</sub> is the lowest price whose firm capacity covers every year. If even <var>s</var><sub>max</sub> can't cover it, no price works. <span class="ex">Parkview: <var>p</var>* = $166/kW-yr, <var>E</var> = 180 × (17.1% − 7.9%) = 16.5 MW, firm 12.9–13.2 MW against a 6–11.4 MW shortfall: funded.</span></p></div>
+
+<div class="math"><h4>Step 9 · Who is better off</h4>
+<div class="eq"><var>NI</var><sub><var>a</var></sub> = <var>B</var><sub><var>a</var></sub> · <var>e</var> · ROE,&nbsp;&nbsp; <var>Lost</var> = <var>PV</var><sub>NI</sub>(<var>t</var><sub>0</sub>) − <var>PV</var><sub>NI</sub>(<var>t</var><sub>0</sub> + <var>D</var>),&nbsp;&nbsp; Δ<sub>Con Ed</sub> = <var>Keep</var> − <var>Lost</var></div>
+<p>Con Ed still builds later, so it doesn't lose its earnings; it earns them later, worth less today. Ratepayers gain <var>Savings</var> − <var>I</var>; VPP providers receive the pool. Per-customer figures divide by 3.7M Con Ed customers and <var>D</var> years, since upgrades are recovered system-wide. <span class="ex">Parkview: <var>Lost</var> = $69.6M − $56.8M = $12.8M; Δ<sub>Con Ed</sub> = 13.9 − 12.8 = +$1.1M; ratepayers +$7.0M ($0.63 per customer per year); VPP providers $13.9M.</span></p></div>
+
+<div class="math"><h4>Not modeled</h4>
+<p>Hourly dispatch and event hours, feeder power flow, rebound after events, inflation, property taxes, NYISO capacity revenue for VPPs, and partial deferral (the whole upgrade moves or none of it does).</p></div>
+
+</div></section>
+</main>
+<script>{
+const FIN={roe:0.094,eq:0.48,kd:0.049,life:40,dr:0.07,coned:3700000,peak:12690,device:1148*4,tax:0.267,taxOn:true,fee:20,y0:2026,cap:2050};
+FIN.w=()=>FIN.taxOn?FIN.eq*FIN.roe/(1-FIN.tax)+(1-FIN.eq)*FIN.kd:FIN.eq*FIN.roe+(1-FIN.eq)*FIN.kd;
+const REL={low:0.45,med:0.75,high:0.90};
+const PRESETS={
+ parkview:{name:'Parkview',C:174,t0:2029,S0:6,g:2.7,K:202},
+ bensonhurst:{name:'Bensonhurst No. 2',C:416,t0:2026,S0:8,g:4.83,K:36}
+};
+const refMW=N=>needAt(N,N.t0+3)/0.75; // installed capacity that would cover 4 years at 75% reliability
+const custOf=N=>(N.C+N.S0)*FIN.coned/FIN.peak;
+const disc=t=>Math.pow(1+FIN.dr,t-FIN.y0+1);
+function pvAsset(K,s,kind){let v=0;const w=FIN.w();for(let a=0;a<FIN.life;a++){const nb=K*(1-(a+0.5)/FIN.life);v+=(kind==='rr'?nb*w+K/FIN.life:nb*FIN.eq*FIN.roe)/disc(s+a);}return v;}
+const P_TODAY=90,P_MAX=2000;
+const sh=(p,o)=>o.smax/(1+Math.exp(-(p-105)/35));
+const part=(p,o)=>Math.max(0,sh(p,o)-sh(P_TODAY,o));
+const enrMW=(p,N,o)=>part(p,o)*(N.C+N.S0);
+const relAt=(o,t)=>Math.min(0.95,REL[o.rel]+0.01*(t-FIN.y0));
+const needAt=(N,t)=>N.S0+N.g*(t-N.t0);
+function cost(p,N,o,D){const E=enrMW(p,N,o);let c=0;for(let t=N.t0;t<N.t0+D;t++)c+=(p*E*1000+FIN.fee*E*relAt(o,t)*1000)/1e6/disc(t);
+ return c+Math.max(0,E-o.inst)*1000*o.subsidy*FIN.device/1e6/disc(N.t0);}
+const covers=(E,N,o,D)=>{for(let t=N.t0;t<N.t0+D;t++)if(E*relAt(o,t)<needAt(N,t)-1e-9)return false;return D>0;};
+const pool=(N,D)=>pvAsset(N.K,N.t0,'rr')-pvAsset(N.K,N.t0+D,'rr');
+function bis(f){let lo=0,hi=P_MAX;if(f(hi))return hi;for(let i=0;i<50;i++){const m=(lo+hi)/2;if(f(m))lo=m;else hi=m;}return lo;}
+function plan(N,o,D){const pl=pool(N,D),budget=o.reward*pl,keep=o.keep*budget,share=budget-keep;
+ const p=bis(q=>cost(q,N,o,D)<=share),E=enrMW(p,N,o);
+ // cheapest price that would cover all D years, and what it costs
+ let pNeed=null,need=null;if(D>0&&covers(enrMW(P_MAX,N,o),N,o,D)){let lo=0,hi=P_MAX;for(let i=0;i<50;i++){const m=(lo+hi)/2;if(covers(enrMW(m,N,o),N,o,D))hi=m;else lo=m;}pNeed=hi;need=cost(hi,N,o,D);}
+ return {D,pool:pl,budget,keep,share,p,E,ok:covers(E,N,o,D),pNeed,need};}
+function run(N,o){const T=o.target;const tgt=plan(N,o,T);let maxD=0;
+ for(let D=1;D<=FIN.cap-N.t0+1;D++)if(plan(N,o,D).ok)maxD=D;
+ let best=tgt;if(!tgt.ok){best=plan(N,o,0);for(let D=T-1;D>=1;D--){const pl=plan(N,o,D);if(pl.ok){best=pl;break;}}}
+ const D=best.D,tb=N.t0+D;
+ const sqRR=pvAsset(N.K,N.t0,'rr'),progRR=pvAsset(N.K,tb,'rr');
+ const sqNI=pvAsset(N.K,N.t0,'ni'),progNI=pvAsset(N.K,tb,'ni');
+ const end=Math.min(FIN.cap,Math.max(N.t0+T,tb)+4);const rows=[];
+ for(let t=N.t0;t<=end;t++){const rel=relAt(o,t);rows.push({t,need:needAt(N,t),enr:t<tb?best.E:0,firm:t<tb?best.E*rel:0,rel});}
+ const rpSave=best.pool-best.budget,lost=sqNI-progNI,ceDelta=best.keep-lost,yrs=Math.max(D,1);
+ const status=tgt.ok?(ceDelta>=0?'win':'rponly'):(D>0?'partial':'none');
+ return {N,T,tgt,maxD,D,tb,rows,pool:best.pool,budget:best.budget,keep:best.keep,share:best.share,p:best.p,E:best.E,
+  sqRR,progRR:progRR+best.budget,sqNI,progNI,lost,rpSave,ceDelta,
+  rpPerCustYr:rpSave*1e6/FIN.coned/yrs,progPerCustYr:best.budget*1e6/FIN.coned/yrs,cust:custOf(N),status};}
+
+const SRC=[
+ ['Parkview cost','$202M','Public','DPS Staff EIOP panel testimony, Case 22-E-0064, May 2022, p. 74 (DMM DocRefId {1A6D82FB-0769-4E03-B5B3-50B77276B948})'],
+ ['Parkview load and capability','180 MW vs. 174 MW in 2029 (6 MW shortfall, N-2 design standard)','Public','Con Ed 2022 EIOP update exhibit, PDF p. 34 (DocRefId {C03D03B9-B1C0-4B1E-A0F8-BF45B2D499C2})'],
+ ['Parkview schedule','Construction from Aug 2024; in service June 1, 2029','Public','Con Ed capex report, March 2026, p. 11 (DocRefId {D03D2D9E-0000-CD2A-9416-86BFD2B1ACFC})'],
+ ['Parkview growth after 2029','2.7 MW a year (~1.5%/yr); slider 0–10','Proxy','Con Ed expects Brooklyn demand to rise 16% over 10 years (<a href="https://abc7ny.com/post/con-eds-new-billion-dollar-substation-canarsie-power-more-50000-brooklyn-residents/17950859/">ABC7, 2025</a>), applied to 180 MW. Con Ed publishes load forecasts only at system level (<a href="https://jointutilitiesofny.org/utility-specific-pages/system-data/load-forecasts">Joint Utilities</a>). The Parkview need slipped from 2027 to 2029 between forecasts, so real growth may be slower.'],
+ ['Customers per network','Parkview ~52,500; Bensonhurst ~120,000','Derived','Network load × (3.7M Con Ed customers ÷ 12,690 MW design peak) (<a href="https://www.coned.com/en/about-us/media-center/news/2026/05-27/con-ed-invests-3-9-billion-in-system-upgrades">Con Ed, May 2026</a>). Cross-check: Con Ed puts the SE Brooklyn area around Flatbush at 100,000–132,000 customers. Network counts are not published. Shown for context; enrollment is sized as a share of network peak.'],
+ ['Bensonhurst figures','$36M; +135 MW; 416 MW capability; 424 MW 2026 peak; 37 MW relief to defer past 2032','Public','Con Ed capital project documentation, pp. 27–29 (DocRefId {D046F18D-0000-C61E-8BCF-773300A02E86})'],
+ ['Bensonhurst NWA outcome','"Unable to assemble portfolio of adequate, cost effective load reduction"','Public','<a href="https://documents.dps.ny.gov/public/Common/ViewDoc.aspx?DocRefId=%7BB0531C8C-0000-C037-8723-7E511B2A0402%7D">Con Ed Q3 2023 NWS report</a>, p. 14'],
+ ['Bensonhurst growth','4.83 MW a year','Derived','From 8 MW (2026) to 37 MW (2032)'],
+ ['Rate plan','9.4% ROE, 48% equity, ~4.9% debt','Public','Con Ed 2026–2028 rate plan (team data packet)'],
+ ['Income taxes','On by default: 26.7% composite (21% federal + 7.25% NY, net of federal deduction)','Public + assumption','These are Con Ed\'s own income taxes on its equity return, which customers pay through rates. Including them raises the cost of building, so deferral saves more. Turn off in the node inputs. Rates: federal 21% (IRC §11); NY corporate franchise tax 7.25%.'],
+ ['Asset life, discount rate','40 years straight-line; 7%','Assumption','Team MVP notes'],
+ ['Reliability tiers','45% / 75% / 90%, +1 pt a year to 95%','Public + assumption','Low: CEC measured 34–46% of nameplate for CA storage VPPs (<a href="https://efiling.energy.ca.gov/GetDocument.aspx?tn=266629">CEC DSGS</a>); CAISO third-party DR delivered ~54% of schedule in 2024 (<a href="https://www.caiso.com/documents/demand-response-issues-and-performance-2024-mar-14-2025.pdf">CAISO</a>). Medium: Con Ed 2024 DR delivered 767 of 998 MW pledged, 77% (<a href="https://www.coned.com/-/media/files/coned/documents/save-energy-money/rebates-incentives-tax-credits/smart-usage-rewards/demand-response-forum.pdf">Con Ed DR forum</a>). High: Con Ed treats NWA performance under 90% as underperformance (<a href="https://www.coned.com/-/media/files/coned/documents/business-partners/business-opportunities/non-wires/non-wires-performance-verification-plan.pdf">verification plan</a>); CAISO utility DR ~89–91%. EnergyHub\'s maturity model defines levels by capability (Level 0–1: scheduled events, ≤20 a year; Level 3: passes the "Huels test", 4–6 h availability) but publishes no delivery % per level (<a href="https://www.utilitydive.com/news/turing-test-inspired-tool-compares-virtual-power-plants-to-gas-peakers/808162/">Utility Dive</a>). We map low/medium/high to Levels 0–1 / 2 / 3–4. The +1 pt a year is our assumption.'],
+ ['Payment benchmarks','DLRP Tier 2 $25/kW-month (~$125/kW-yr); CSRP $18/kW-month','Public','<a href="https://www.coned.com/-/media/files/coned/documents/save-energy-money/rebates-incentives-tax-credits/smart-usage-rewards/demand-response-forum.pdf">Con Ed DR forum</a>. Elsewhere: DTE battery pilot $105/kW-yr; PJM capacity ~$119/kW-yr (2026) (<a href="https://www.dsireinsight.com/blog/2026/7/23/vpp-and-supporting-der-policy-developments-q2-2026">DSIRE Insight</a>)'],
+ ['Aggregator fee','$20 per firm kW-yr','Assumption','Team MVP notes'],
+   ['New device cost','$4,592 per kW of 4-hour capacity ($1,148/kWh × 4 h)','Public','<a href="https://www.energysage.com/local-data/energy-storage-cost/ny/">EnergySage NY, Dec 2026</a>: $1,148/kWh before incentives; typical 13 kWh system $14,926. Lazard\'s 2026 LCOE+ covers only utility-scale storage ($270–365/kWh, 4-hour). NREL REopt residential benchmark ($705/kW + $616/kWh ≈ $3,169/kW) is a lower cross-check.'],
+ ['Purchase subsidy','Slider; default 30%; only for new devices bought through the program','Assumption','Team policy design. Existing devices get the service payment only.'],
+ ['Already-installed capacity','Slider in MW; 100% = MW that covers a 4-year deferral at 75% reliability (Parkview 18.8 MW, Bensonhurst 30 MW); default 50%. These kW enroll without a device subsidy.','Data need','Network-level counts are not public. Context: Con Ed DR pledges were 998 MW in 2024, about 8% of peak (<a href="https://www.coned.com/-/media/files/coned/documents/save-energy-money/rebates-incentives-tax-credits/smart-usage-rewards/demand-response-forum.pdf">DR forum</a>); installed batteries were only 11 MW in Brooklyn and 9 MW in the Bronx, mostly large systems; solar 108.6 MW and 72.8 MW (<a href="https://www.coned.com/en/about-us/media-center/clean-energy-update">Con Ed clean energy update, June 2025</a>). So existing capacity is mostly thermostats and building loads, not home batteries.'],
+ ['Event duration','4 hours, May–September','Public','Con Ed NWA verification plan default discharge (4 consecutive hours). Nationally, 32 of 52 thermostat programs cap events at 4 h (ACEEE 2026).'],
+ ['Overload hours per summer','Not modeled; 4-hour events assumed','Data need','Not published per network. Benchmark: BQDM\'s forecast overloads were ~40–48 hours per summer (<a href="https://www.oeb.ca/sites/default/files/FEIWG-Meeting3-presentation-Review%20of%20Con%20Ed%20NWA%20Program.pdf">OEB review of Con Ed NWS</a>). Median thermostat program allows 15 events a year (ACEEE), about 60 hours.'],
+ ['Con Ed incentive (% of customer savings)','Slider 0–100%; presets 30% (NY today) and 50% (BQDM); default 80%','Public + assumption','New York: BQDM first offered Con Ed 50% of net savings; the PSC set 30% of net benefits for later non-wires projects, plus a return on program costs and up to 100 bp for performance (<a href="https://info.aee.net/hubfs/NY%20BQDM%20Final.pdf">AEE</a>). Newtown, a completed Con Ed NWA, earned a $7.28M incentive for 21 MW (<a href="https://documents.dps.ny.gov/public/Common/ViewDoc.aspx?DocRefId=%7B60E7AF9C-0000-CD26-9B86-CA5BA44A109C%7D&DocTitle=NWS+Q4+2025+Quarterly+Report">Con Ed NWS Q4 2025</a>). Elsewhere: California\'s 2016 pilot paid 4% of annual DER contract costs (<a href="https://www.tdworld.com/distributed-energy-resources/california-approves-pilot-program-more-reliable-electricity">T&D World</a>); SDG&E\'s Partnership Pilot caps aggregator payments at 85% of one year\'s deferral value (<a href="https://sdge.com/sites/default/files/021524_Partnership%20Pilot%20Overview_Feb%202024_FINAL.pdf">SDG&E</a>); Illinois (2026) uses a performance-based annual incentive; Louisiana\'s PSC denied a utility DR incentive in 2026 (<a href="https://www.dsireinsight.com/blog/2026/7/23/vpp-and-supporting-der-policy-developments-q2-2026">DSIRE Insight</a>).'],
+ ['Enrollment curve (new VPP capacity vs. price)','New enrolled MW = network peak × (S(price) − S($90)), where S is an S-curve rising to a ceiling of 20% of peak (slider 10–30%), half-way at $105/kW-yr','Derived + assumption','Calibrated to today: Con Ed customers pledged 998 MW of DR in 2024 at about $90/kW-yr (DLRP/CSRP $18/kW-month over 5 months), about 7.9% of its 12,690 MW peak (<a href="https://www.coned.com/-/media/files/coned/documents/save-energy-money/rebates-incentives-tax-credits/smart-usage-rewards/demand-response-forum.pdf">Con Ed DR forum</a>). That capacity already exists, so only MW above it count, and nothing new enrolls at or below today\'s price. Ceiling: DOE\'s 2030 goal is VPPs equal to 10–20% of peak (<a href="https://liftoff.energy.gov/vpp/">DOE Liftoff</a>). The S-shape and $105 midpoint are our assumptions. Earlier enrollment benchmarks: thermostat programs reach 0.1–5.7% of customers (<a href="https://www.aceee.org/wp-content/uploads/2026/09/the-state-of-demand-flexibility-programs.pdf">ACEEE 2026</a>).'],
+ ['% of incentive Con Ed keeps as profit','Slider, 10%–90% in 10-point steps (default 50%)','Assumption','Team policy design. The rest is the VPP incentive pool. 0% and 100% are excluded.'],
+ ['Deferral length','Slider, 1–15 years (default 3)','Assumption','Planner choice. The tool tests whether the VPP pool covers the shortfall every year; if not, it shows the longest shorter deferral that works.'],
+ ['Parkview area stress','63,700 customers in Mott Haven, Melrose, Port Morris and Morrisania asked to conserve; voltage cut 8% (Aug 9, 2022)','Proxy','<a href="https://www.coned.com/en/about-us/media-center/news/2022/08-09/con-edison-asks-customers-in-southwest-bronx-to-conserve-energy">Con Ed press release, Aug 2022</a>. Nearby South Bronx area; Con Ed does not publish which neighborhoods the Triboro network serves.'],
+ ['Bensonhurst area stress','2019: ~132,000 customers around Flatbush, voltage cut in Brighton Beach and Sheepshead Bay. 2021: 100,000 in SE Brooklyn. July 3, 2026: 122,000 in Windsor Terrace, Kensington, Flatbush, Borough Park, Bensonhurst, Dyker Heights','Public','Con Ed press releases: <a href="https://coned.com/en/about-us/media-center/news/2019/07-21/con-edison-asks-customers-in-southeast-brooklyn-to-conserve-energy">July 2019</a>, <a href="https://coned.com/about-us/media-center/news/2021/06-30/con-edison-asks-customers-in-northern-and-southeast-brooklyn-to-conserve-energy">June 2021</a>, <a href="https://www.coned.com/en/about-us/media-center/news/2026/07-03/con-edison-asks-customers-in-certain-areas-of-queens-brooklyn-to-conserve-energy">July 2026</a>. The 122,000 figure is a good cross-check on our ~120,000 estimate, though conservation areas need not match network lines exactly.'],
+ ['Neighborhoods served','Shown as nearby neighborhoods only','Data need','Con Ed does not publish network-to-neighborhood boundaries. A network map from Con Ed (or a DPS data request) would firm this up.'],
+ ['Wholesale prices','Both nodes sit in NYISO Zone J (New York City)','Public','<a href="https://www.nyiso.com/">NYISO</a> zones. Wholesale prices are set zone-wide, so they do not signal stress on a single network\'s local wires.'],
+ ['Savings spread over','3.7M Con Ed customers','Public','Upgrade costs are recovered system-wide through rates, not only from the local network.']];
+
+const DEF={target:3,reward:0.8,keep:0.5,rel:'med',instF:0.5,subsidy:0.3,smax:0.20};
+const ST={parkview:{...DEF,N:{...PRESETS.parkview}},bensonhurst:{...DEF,N:{...PRESETS.bensonhurst}}};
+let cur='parkview',who='rp';
+const $=id=>document.getElementById(id);
+const m=v=>(v<-0.005?'−':'')+'$'+Math.abs(v).toFixed(Math.abs(v)<10?1:0)+'M';
+const usd=v=>(v<-0.005?'−':'')+'$'+Math.abs(v).toFixed(2);
+const k=v=>(v>=10000?Math.round(v/1000)*1000:v>=1000?Math.round(v/100)*100:Math.round(v)).toLocaleString('en-US');
+const yrs=n=>n+(n===1?' year':' years');
+const pct=v=>Math.round(v*100)+'%';
+const mw=v=>v.toFixed(v<10?1:0)+' MW';
+
+/* ---------- street-map style node maps (schematic SVG) ---------- */
+const MAPS={
+ parkview:{
+  water:'M0,0 L36,0 C48,70 60,150 96,210 C130,250 200,262 400,246 L400,300 L0,300Z',
+  islands:['M0,30 L22,30 C34,100 46,170 70,215 C60,240 30,262 0,270Z','M118,292 C130,272 200,268 230,284 L230,300 L118,300Z'],
+  parks:[[196,146,44,30,"St. Mary's Park"],[252,30,58,36,'Crotona Park']],
+  roads:['M110,0 L124,204','M84,168 L334,146','M332,0 C320,80 318,140 338,236','M180,0 C178,60 176,120 178,190','M60,96 L400,84'],
+  hwys:[['M46,0 C56,80 70,160 104,214','I-87',70,110],['M104,214 C150,238 230,236 400,212','I-278',300,222],['M58,40 L400,28','I-95',350,30]],
+  hoods:[['Mott Haven',150,222],['Melrose',158,128],['Port Morris',268,214],['Morrisania',236,112],['Hunts Point',370,170]],
+  wl:[['Harlem River',58,150,72],['East River',300,272,0]],
+  isl:[['Manhattan',20,240],['Randalls Is.',172,292]],
+  area:'M112,96 C170,78 292,88 322,138 C338,188 322,228 272,236 C212,244 142,236 116,208 C102,170 100,124 112,96Z',
+  pin:[276,196],pinlab:'Parkview'},
+ bensonhurst:{
+  water:'M0,150 C40,170 70,200 90,240 C110,262 150,268 200,262 C260,258 320,262 400,252 L400,300 L0,300Z',
+  islands:['M96,272 C150,264 240,266 310,272 L310,290 C240,296 150,296 96,288Z'],
+  parks:[[226,0,76,28,'Prospect Park'],[352,170,48,44,'Marine Park'],[22,118,42,24,'Dyker Beach Park']],
+  roads:['M232,28 L216,262','M262,28 L252,258','M300,28 C318,90 346,150 372,210','M40,150 L400,118','M40,186 L200,142','M110,0 L150,240','M160,30 L360,20'],
+  hwys:[['M0,140 C40,160 70,195 92,232 C120,256 200,254 400,240','Belt Pkwy',150,248],['M0,64 L96,0','I-278',40,40],['M150,0 L196,44','Prospect Expy',196,40]],
+  hoods:[['Kensington',212,58],['Flatbush',312,72],['Borough Park',128,74],['Bensonhurst',96,168],['Gravesend',196,196],['Midwood',300,138],['Sheepshead Bay',330,226],['Brighton Beach',252,250],['Coney Island',176,282]],
+  wl:[['Gravesend Bay',34,226,0],['Lower Bay',360,292,0]],
+  isl:[],
+  area:'M70,140 C80,90 140,40 230,35 C300,30 340,60 345,120 C350,180 322,238 262,252 C200,260 130,248 96,214 C76,190 66,166 70,140Z',
+  pin:[116,190],pinlab:'Bensonhurst No. 2'}};
+function drawMap(){const M=MAPS[cur];let s='';
+ s+=`<defs><clipPath id="landclip"><path clip-rule="evenodd" d="M0,0H400V300H0Z ${M.water}"/>${M.islands.map(d=>`<path d="${d}"/>`).join('')}</clipPath>
+ <filter id="pinsh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.5" flood-opacity=".35"/></filter></defs>`;
+ s+=`<rect width="400" height="300" fill="var(--mland)"/><path d="${M.water}" fill="var(--mwater)"/>`;
+ M.islands.forEach(d=>s+=`<path d="${d}" fill="var(--mland)"/>`);
+ s+='<g clip-path="url(#landclip)">';
+ M.parks.forEach(p=>s+=`<rect x="${p[0]}" y="${p[1]}" width="${p[2]}" height="${p[3]}" rx="4" fill="var(--mpark)"/>`);
+ let g='';for(let x=-40;x<=440;x+=19)g+=`M${x},0 L${x+18},300 `;for(let y=6;y<=300;y+=17)g+=`M0,${y} L400,${y-10} `;
+ s+=`<path d="${g}" stroke="var(--mroad)" stroke-width="1.3" fill="none" opacity=".95"/>`;
+ M.roads.forEach(d=>s+=`<path d="${d}" stroke="var(--mroadedge)" stroke-width="6" fill="none" stroke-linecap="round"/><path d="${d}" stroke="var(--mroad)" stroke-width="4" fill="none" stroke-linecap="round"/>`);
+ M.hwys.forEach(h=>s+=`<path d="${h[0]}" stroke="var(--mhwyedge)" stroke-width="7.5" fill="none" stroke-linecap="round"/><path d="${h[0]}" stroke="var(--mhwy)" stroke-width="5.5" fill="none" stroke-linecap="round"/>`);
+ s+='</g>';
+ s+=`<path d="${M.area}" fill="var(--vpp)" fill-opacity=".16" stroke="var(--vpp)" stroke-width="2" stroke-dasharray="6 4"/>`;
+ M.parks.forEach(p=>s+=`<text class="pk" x="${p[0]+p[2]/2}" y="${p[1]+p[3]/2+3}" text-anchor="middle">${p[4]}</text>`);
+ M.hwys.forEach(h=>{const w=h[1].length*5.6+10;s+=`<g transform="translate(${h[2]},${h[3]})"><rect x="${-w/2}" y="-8" width="${w}" height="14" rx="3" fill="var(--bg)" stroke="var(--mhwyedge)"/><text class="rl" text-anchor="middle" y="2.5">${h[1]}</text></g>`;});
+ M.wl.forEach(w=>s+=`<text class="wl" x="${w[1]}" y="${w[2]}" text-anchor="middle" transform="rotate(${w[3]} ${w[1]} ${w[2]})">${w[0]}</text>`);
+ M.isl.forEach(w=>s+=`<text class="nb" x="${w[1]}" y="${w[2]}" text-anchor="middle">${w[0]}</text>`);
+ M.hoods.forEach(h=>s+=`<text class="nb" x="${h[1]}" y="${h[2]}" text-anchor="middle">${h[0]}</text>`);
+ const [px,py]=M.pin;
+ s+=`<g transform="translate(${px},${py})" filter="url(#pinsh)"><path d="M0,0 C-2,-8 -11,-13 -11,-23 A11,11 0 1 1 11,-23 C11,-13 2,-8 0,0Z" fill="var(--mpin)"/><circle cy="-23" r="4" fill="#8c1d16"/></g>`;
+ s+=`<text class="pinlab" x="${px+15}" y="${py-18}">${M.pinlab}</text>`;
+ $('map').innerHTML=s;}
+
+const INFO={
+ parkview:{name:'Parkview Area Station',where:'South Bronx · Triboro network',fix:'Con Ed plans a new area station, in service June 2029.',
+  hoods:['Mott Haven','Melrose','Port Morris','Morrisania'],hoodNote:'Nearby South Bronx area named in a 2022 conservation request.',
+  tl:[['2022','Con Ed asked 63,700 customers in Mott Haven, Melrose, Port Morris and Morrisania to conserve and cut voltage 8% during repairs.'],['2022','DPS Staff testimony puts the Parkview project at $202M.'],['2024','Construction begins.'],['2029','Network peak of 180 MW passes its 174 MW capability; station due in service June 1.']]},
+ bensonhurst:{name:'Bensonhurst No. 2 Substation',where:'Southern Brooklyn · Flatbush and Brighton Beach networks',fix:'Con Ed plans a fifth transformer, after dropping a non-wires alternative in 2023.',
+  hoods:['Bensonhurst','Flatbush','Kensington','Borough Park','Gravesend','Midwood','Brighton Beach','Sheepshead Bay'],hoodNote:'Neighborhoods named in Con Ed conservation requests for this part of Brooklyn.',
+  tl:[['2019','~132,000 customers around Flatbush asked to conserve; voltage cut in Brighton Beach and Sheepshead Bay.'],['2021','100,000 customers in southeast Brooklyn asked to conserve, including Flatbush and Brighton Beach.'],['2023','Non-wires alternative dropped: Con Ed could not assemble a cost-effective portfolio.'],['2026','122,000 customers in Bensonhurst, Flatbush, Kensington and nearby asked to conserve (July 3). Peak of 424 MW passes 416 MW capability.']]}};
+
+const SL=['target','reward','keep','subsidy','smax'];
+function fit(){const o=ST[cur];SL.forEach(x=>$(x).value=x==='target'?o.target:Math.round(o[x]*100));$('inst').value=Math.round(o.instF*100);$('g').value=o.N.g;$('tax').checked=FIN.taxOn;
+ [['rel',o.rel],['who',who]].forEach(([id,v])=>document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v))));}
+function read(){const o=ST[cur];SL.forEach(x=>o[x]=x==='target'?+$(x).value:$(x).value/100);o.instF=$('inst').value/100;o.N.g=+$('g').value;}
+
+/* ---------- chart ---------- */
+function draw(r){const svg=$('chart'),W=svg.clientWidth||900,H=420,L=50,R=16,T=26,B=36;const rows=r.rows;
+ const x0=rows[0].t,x1=rows[rows.length-1].t;const ymax=Math.max(...rows.map(x=>Math.max(x.need,x.enr)))*1.15||1;
+ const X=t=>L+(W-L-R)*(t-x0+0.5)/(x1-x0+1),Y=v=>T+(H-T-B)*(1-v/ymax),dx=(W-L-R)/(x1-x0+1);
+ let s=`<defs><linearGradient id="gf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--vpp2)"/><stop offset="1" stop-color="var(--vpp)"/></linearGradient>
+ <linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--bad)" stop-opacity=".22"/><stop offset="1" stop-color="var(--bad)" stop-opacity=".02"/></linearGradient>
+ <filter id="bsh" x="-20%" y="-10%" width="140%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#0b2a5c" flood-opacity=".25"/></filter></defs>`;
+ rows.filter(x=>x.t<r.tb).forEach(x=>{s+=`<rect x="${X(x.t)-dx/2}" y="${T}" width="${dx}" height="${H-T-B}" fill="var(--plane)"/>`;});
+ const step=[1,2,5,10,20,50,100,200].find(v=>ymax/v<=7)||500;for(let v=0;v<=ymax;v+=step)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-dasharray="${v?'2 4':''}"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+ s+=`<text x="${L-8}" y="14" text-anchor="end">MW</text>`;const ev=Math.ceil((x1-x0+1)/(W<520?6:W<800?10:18));rows.forEach(x=>{if((x.t-x0)%ev===0)s+=`<text x="${X(x.t)}" y="${H-12}" text-anchor="middle">${x.t}</text>`;});
+ const bw=Math.min(dx*0.62,56);
+ rows.filter(x=>x.t<r.tb).forEach(x=>{s+=`<g><title>${x.t}: enrolled ${x.enr.toFixed(1)} MW, firm ${x.firm.toFixed(1)} MW, shortfall ${x.need.toFixed(1)} MW</title><rect x="${X(x.t)-bw/2}" y="${Y(x.enr)}" width="${bw}" height="${Y(0)-Y(x.enr)}" rx="4" fill="var(--vppbg)"/><rect x="${X(x.t)-bw/2}" y="${Y(x.firm)}" width="${bw}" height="${Y(0)-Y(x.firm)}" rx="4" fill="url(#gf)" filter="url(#bsh)"/></g>`;
+  if(bw>30)s+=`<text x="${X(x.t)}" y="${Y(x.firm)+16}" text-anchor="middle" style="fill:#fff;font-weight:700;font-size:12px">${x.firm.toFixed(1)}</text>`;});
+ const pts=rows.map(x=>[X(x.t),Y(x.need)]);
+ s+=`<path d="M${pts[0][0]},${Y(0)} ${pts.map(p=>`L${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')} L${pts[pts.length-1][0]},${Y(0)}Z" fill="url(#ga)"/>`;
+ s+=`<path d="${pts.map((p,i)=>`${i?'L':'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('')}" fill="none" stroke="var(--bad)" stroke-width="3" stroke-linejoin="round"/>`;
+ rows.forEach((x,i)=>s+=`<circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="3.5" fill="var(--bg)" stroke="var(--bad)" stroke-width="2"><title>${x.t}: shortfall ${x.need.toFixed(1)} MW</title></circle>`);
+ const mk=(t,lab,col,dy,dash)=>{if(t<x0||t>x1+1)return;const xx=X(t)-dx/2,right=xx>W*0.62;s+=`<line x1="${xx}" x2="${xx}" y1="${T-8}" y2="${H-B}" stroke="${col}" stroke-width="2" stroke-dasharray="${dash||''}"/><text x="${xx+(right?-6:6)}" y="${T+dy}" text-anchor="${right?'end':'start'}" style="fill:${col};font-weight:700">${lab}</text>`;};
+ mk(r.N.t0,'Build on schedule: '+r.N.t0,'var(--bad)',8,'5 4');if(r.D>0)mk(r.tb,'Built with VPPs: '+r.tb,'var(--good)',26);
+ if(r.status==='partial'||r.status==='none')mk(r.N.t0+r.T,'Your target: '+(r.N.t0+r.T),'var(--mute)',44,'2 4');
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;}
+
+/* ---------- stakeholder table ---------- */
+function stake(r){const N=r.D>0;const c=(v,inv)=>{const good=inv?v<0:v>0;return Math.abs(v)<0.005?'n':'n '+(good?'up':'down');};
+ const T={
+  rp:[['Upgrade charges, present value',m(r.sqRR),m(r.progRR-r.budget),''],['Incentive paid to Con Ed (VPP pool included)','$0',m(r.budget),''],['Total cost to ratepayers',m(r.sqRR),m(r.progRR),c(r.progRR-r.sqRR,true),m(r.progRR-r.sqRR)],
+      ['Per Con Ed customer, each deferred year','—',N?usd(r.rpPerCustYr)+' saved':'—',N?'n up':'n',N?usd(r.rpPerCustYr):'—'],['Program cost per customer, each deferred year','—',N?usd(r.progPerCustYr):'—','']],
+  ce:[['Earnings on the upgrade, present value',m(r.sqNI),m(r.progNI),c(r.progNI-r.sqNI),m(r.progNI-r.sqNI)],['Incentive Con Ed keeps as profit','$0',m(r.keep),c(r.keep),m(r.keep)],['Net for shareholders',m(r.sqNI),m(r.progNI+r.keep),c(r.ceDelta),m(r.ceDelta)]],
+  vpp:[['Payments and subsidies received','$0',m(r.share),c(r.share),m(r.share)],['Price paid per enrolled kW-yr','—',N?'$'+r.p.toFixed(0):'—',''],['New VPP capacity enrolled','0 MW',N?r.E.toFixed(1)+' MW':'0 MW','']]}[who];
+ $('stake').innerHTML='<thead><tr><th></th><th>Build on schedule</th><th>With program</th><th>Change</th></tr></thead><tbody>'+T.map(x=>`<tr><td>${x[0]}</td><td class="n">${x[1]}</td><td class="n">${x[2]}</td><td class="${x[3]||'n'}">${x[4]||''}</td></tr>`).join('')+'</tbody>';}
+
+/* ---------- node story ---------- */
+function nodeCard(r,o){const I=INFO[cur],N=r.N;const needEnd=needAt(N,N.t0+o.target-1),relEnd=Math.min(0.95,REL[o.rel]+0.01*(N.t0+o.target-1-FIN.y0));
+ $('nname').textContent=I.name;$('nwhere').textContent=I.where;
+ $('beats').innerHTML=[
+  ['The problem','bad',`${N.S0} MW short`,`In ${N.t0}, peak load (${N.C+N.S0} MW) passes what the network can safely carry (${N.C} MW). The gap grows about ${N.g.toFixed(1)} MW a year.`],
+  ['The usual fix','',m(N.K),`${I.fix} That's about $${k(N.K*1e6/(N.S0*1000))} per kW of the first year's gap.`],
+  ['The VPP option','vp',`${mw(needEnd)} firm`,`needed by ${N.t0+o.target-1} to hold the upgrade off ${yrs(o.target)}: about ${mw(needEnd/relEnd)} enrolled at ${pct(relEnd)} reliability.`]
+ ].map(b=>`<div class="beat"><div><em>${b[0]}</em><b class="${b[1]}">${b[2]}</b></div><span>${b[3]}</span></div>`).join('');
+ $('popn').textContent='~'+k(r.cust);$('popl').textContent='electric customers (estimate from network size)';
+ $('hoods').innerHTML=I.hoods.map(h=>`<span>${h}</span>`).join('');
+ $('hoodneed').textContent=I.hoodNote+' Data need: Con Ed does not publish network boundaries, so the map area is approximate.';
+ $('tl').innerHTML=I.tl.map(x=>`<li><b>${x[0]}</b><span>${x[1]}</span></li>`).join('');}
+
+/* ---------- recommendation ---------- */
+function recommend(r,o){const ok=r.D>0,rpG=ok&&r.rpSave>0.005,ceG=ok&&r.ceDelta>=0,vG=ok&&r.share>0.005,n=[rpG,ceG,vG].filter(Boolean).length;const t=r.tgt;
+ const newMW=Math.max(0,r.E-o.inst),firm0=r.E*Math.min(0.95,REL[o.rel]+0.01*(r.N.t0-FIN.y0));
+ const gap=t.need==null?`No price pays for ${yrs(o.target)}: the shortfall outgrows the most VPP capacity this network could enroll.`:`Covering all ${yrs(o.target)} needs a ${m(t.need)} VPP pool; this deal gives ${m(t.share)}.`;
+ const beKeep=r.lost; // keep needed to break even
+ const procure=`Procure ${mw(r.E)} of new VPP capacity at about $${r.p.toFixed(0)}/kW-yr (${mw(firm0)} firm in ${r.N.t0})${newMW>0.05?`, including ${mw(newMW)} of new devices with a ${pct(o.subsidy)} subsidy`:''}.`;
+ let cls,h,p,steps;
+ if(!ok){cls='bad';h='Build on schedule';p=`${gap} No shorter deferral works either, so keep the ${r.N.t0} in-service date.`;
+  steps=[`Keep the ${r.N.t0} in-service date for the ${m(r.N.K)} upgrade.`,`Revisit if the incentive rises, more batteries are already installed, or reliability improves.`,t.need!=null?`Benchmark: a ${m(t.need)} VPP pool would fund ${yrs(o.target)}.`:`Benchmark: try a shorter deferral; this network can't enroll enough for ${yrs(o.target)}.`];}
+ else if(!ceG){cls='mid';h=`Defer ${yrs(r.D)} only if the incentive improves`;p=`VPPs can cover the shortfall through ${r.tb-1} and ratepayers save ${m(r.rpSave)}, but Con Ed keeps ${m(r.keep)} against ${m(r.lost)} of earnings pushed later, so shareholders end up ${m(r.ceDelta)}.`;
+  steps=[`Seek a larger incentive or profit share: Con Ed must keep at least ${m(beKeep)} to break even.`,`If approved: ${procure.charAt(0).toLowerCase()+procure.slice(1)}`,`Move the upgrade to ${r.tb} and re-check load and VPP performance each summer.`];}
+ else if(r.status==='partial'){cls='mid';h=`Defer ${yrs(r.D)}, not ${o.target}`;p=`${gap} The money covers ${yrs(r.D)}, and ${n} of 3 stakeholders come out ahead.`;
+  steps=[`Petition the PSC for ${/^(8|11|18)/.test(pct(o.reward))?'an':'a'} ${pct(o.reward)} shared-savings incentive on this deferral.`,procure,`Plan the upgrade for ${r.tb}; to reach ${r.N.t0+o.target}, raise the incentive or the installed base.`];}
+ else{cls='good';h=`Defer ${yrs(r.D)} with a VPP program`;p=`The incentive pays for enough VPP capacity to cover the shortfall through ${r.tb-1}, and all three stakeholders come out ahead.${r.maxD>o.target?` The same terms could stretch to ${yrs(r.maxD)}.`:''}`;
+  steps=[`Petition the PSC for ${/^(8|11|18)/.test(pct(o.reward))?'an':'a'} ${pct(o.reward)} shared-savings incentive on this deferral.`,procure,`Move the upgrade's in-service date to ${r.tb}; re-check load and VPP performance each summer.`];}
+ $('rec').className='rec '+cls;$('rech').textContent=h;$('recp').textContent=p;$('tag').className='tag '+(n===3?'good':n===0?'bad':'mid');$('tag').textContent=`${n} of 3 stakeholders better off`;
+ $('steps').innerHTML=steps.map(x=>`<li>${x}</li>`).join('');
+ const card=(c,name,g,val,sub)=>`<div class="${c}"><b>${name}</b><strong class="${g===null?'z':g?'y':'x'}">${g===null?'No change':(g?'✓ ':'✗ ')+val}</strong><small>${sub}</small></div>`;
+ $('who3').innerHTML=ok?card('rp','Ratepayers',rpG,m(r.rpSave)+' saved',`${usd(r.rpPerCustYr)} per customer each deferred year`)+card('ce','Con Ed',ceG,(r.ceDelta>=0?'+':'')+m(r.ceDelta),`keeps ${m(r.keep)}, earns ${m(r.lost)} less on the upgrade`)+card('vp','VPP providers',vG,m(r.share)+' paid',`${r.E.toFixed(1)} MW enrolled at $${r.p.toFixed(0)}/kW-yr`)
+  :card('rp','Ratepayers',null,'','pay for the upgrade on schedule')+card('ce','Con Ed',null,'','earns its usual return')+card('vp','VPP providers',null,'','no new program');}
+
+function money(r,o){const ok=r.D>0;const S=ok?r.pool:r.tgt.pool,I=ok?r.budget:r.tgt.budget,P=ok?r.share:r.tgt.share,D=ok?r.D:o.target;
+ $('pooltxt').textContent=`Deferring doesn't save the ${m(r.N.K)} upgrade, only the cost of paying for it later. ${ok?`Figures are for the ${yrs(D)} the money covers.`:`Nothing is deferred at these settings; figures show what a ${D}-year deferral would have offered.`}`;
+ $('flow').innerHTML=[['k0',m(r.N.K),'Upgrade cost'],['k0',m(S),`Customer savings from a ${D}-year deferral (${pct(S/r.N.K)} of cost)`],['k1',m(I),`Con Ed's incentive (${pct(o.reward)} of savings)`],['k2',m(P),`VPP pool (${pct(1-o.keep)} of incentive)`]].map(f=>`<div class="${f[0]}"><b>${f[1]}</b><span>${f[2]}</span></div>`).join('');
+ const tot=Math.max(r.pool,1e-9);const parts=[[r.rpSave,'var(--rp)','Ratepayers keep'],[r.keep,'var(--ce)','Con Ed profit'],[r.share,'var(--vpp)','VPP providers']];
+ $('split').innerHTML=ok?parts.map(p=>{const f=p[0]/tot;return `<div style="width:${(f*100).toFixed(1)}%;background:${p[1]}" title="${p[2]}: ${m(p[0])}">${f>0.12?`${m(p[0])}<small>${p[2]} · ${pct(f)}</small>`:''}</div>`;}).join(''):'<div style="width:100%;background:var(--plane);color:var(--mute)">Nothing to split: the upgrade is built on schedule</div>';}
+
+function render(){const o=ST[cur];o.inst=o.instF*refMW(o.N);const r=run(o.N,o);
+ $('target-o').textContent=o.target+(o.target===1?' yr':' yrs')+' → '+(o.N.t0+o.target);$('reward-o').textContent=pct(o.reward);$('keep-o').textContent=pct(o.keep);
+ $('subsidy-o').textContent=pct(o.subsidy);$('inst-o').textContent=o.inst.toFixed(1)+' MW · '+pct(o.instF);$('g-o').textContent=o.N.g.toFixed(2);$('smax-o').textContent=pct(o.smax);
+ nodeCard(r,o);drawMap();draw(r);recommend(r,o);money(r,o);stake(r);}
+
+/* ---------- sources table: status pills, filter, sort ---------- */
+const RANK={'Data need':0,'Assumption':1,'Proxy':2,'Derived':3,'Public':4};
+const stOf=s=>Object.keys(RANK).filter(x=>s.toLowerCase().includes(x.toLowerCase()));
+const cls1=s=>({'Data need':'need','Assumption':'assumption','Proxy':'proxy','Derived':'derived','Public':'public'})[s];
+let sf='All',sc=null,sd=1;
+function srcRender(){let rows=SRC.map((r,i)=>({r,i,st:stOf(r[2])}));
+ if(sf!=='All')rows=rows.filter(x=>x.st.includes(sf));
+ if(sc!==null)rows.sort((a,b)=>sd*(sc===2?(Math.min(...a.st.map(s=>RANK[s]))-Math.min(...b.st.map(s=>RANK[s]))):a.r[0].localeCompare(b.r[0]))||a.i-b.i);
+ $('src').innerHTML=rows.map(({r,st})=>`<tr class="${st.includes('Data need')?'needrow':''}"><td>${r[0]}</td><td>${r[1]}</td><td>${st.map(s=>`<span class="k ${cls1(s)}">${s}</span>`).join(' ')}</td><td>${r[3]}</td></tr>`).join('');
+ $('fbar').innerHTML='<span class="small mute" style="margin-right:4px">Show</span>'+['All',...Object.keys(RANK)].map(s=>{const n=s==='All'?SRC.length:SRC.filter(r=>stOf(r[2]).includes(s)).length;return `<button type="button" data-f="${s}" aria-pressed="${s===sf}"${s==='Data need'?' style="color:var(--bad);border-color:var(--bad)"':''}>${s} (${n})</button>`;}).join('');
+ document.querySelectorAll('#srct th button').forEach(b=>{const c=+b.dataset.c;b.querySelector('span').textContent=sc===c?(sd>0?'↑':'↓'):'↕';b.closest('th').setAttribute('aria-sort',sc===c?(sd>0?'ascending':'descending'):'none');});}
+$('fbar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sf=b.dataset.f;srcRender();});
+document.querySelectorAll('#srct th button').forEach(b=>b.addEventListener('click',()=>{const c=+b.dataset.c;if(sc===c)sd=-sd;else{sc=c;sd=1;}srcRender();}));
+srcRender();
+
+const VIEWS=['parkview','bensonhurst','sources'];
+function route(){const h=location.hash.slice(1);const v=VIEWS.includes(h)?h:'parkview';
+ VIEWS.forEach(x=>{const a=$('t-'+x);if(x===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+ $('v-sources').hidden=v!=='sources';$('v-node').hidden=v==='sources';if(v!=='sources'){cur=v;fit();render();}}
+[...SL,'g','inst'].forEach(id=>$(id).addEventListener('input',()=>{read();render();}));
+$('tax').addEventListener('change',()=>{FIN.taxOn=$('tax').checked;render();});
+[['rel',v=>ST[cur].rel=v],['who',v=>who=v]].forEach(([id,f])=>document.querySelectorAll('#'+id+' button').forEach(b=>b.addEventListener('click',()=>{f(b.dataset.v);fit();render();})));
+addEventListener('hashchange',route);
+const ro=new ResizeObserver(()=>{if(!$('v-node').hidden)render();});ro.observe($('chart'));
+route();
+
+}</script>
+</body></html>

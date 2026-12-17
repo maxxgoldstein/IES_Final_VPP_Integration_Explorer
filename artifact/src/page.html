@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VPP deferral incentive explorer</title>
+<meta name="claude:search" content="A decision tool for a Con Edison distribution planner: build a substation upgrade on schedule, or defer it with virtual power plants paid for by a share of the customer savings. Two New York City nodes (Parkview, Bronx; Bensonhurst, Brooklyn) with street-map style node maps, incentive tradeoff controls, a firm VPP capacity vs. shortfall chart, a recommendation with next steps, and stakeholder outcomes for ratepayers, Con Ed and VPP providers. Sources tab with sortable, filterable status pills and the model's full math.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#151817);--ink:light-dark(#121614,#e9ecea);--mute:light-dark(#5b625e,#a3aba6);--plane:light-dark(#f3f5f3,#1f2421);--line:light-dark(#d6dbd7,#333a36);
+--vpp:light-dark(#1f5fbf,#7fb0ff);--vppbg:light-dark(#dce8fa,#1d2c44);--vpp2:light-dark(#4f86d9,#a9c9ff);
+--good:light-dark(#17703f,#6fd39a);--goodbg:light-dark(#dff3e6,#173323);--bad:light-dark(#b42318,#ff8f84);--badbg:light-dark(#fbe3e0,#3a1d1a);
+--rp:light-dark(#6d3fb5,#b99af0);--rpbg:light-dark(#efe8fa,#2b2140);--ce:light-dark(#b35c00,#f2a65a);--cebg:light-dark(#fbeedd,#3a2a17);
+--teal:light-dark(#0f766e,#5fd0c4);--tealbg:light-dark(#dcf3f0,#15302d);--amber:light-dark(#8a5a00,#f0c060);--amberbg:light-dark(#fbf0d6,#352a12);
+--mland:light-dark(#f1efe9,#22262a);--mwater:light-dark(#a9d3f5,#17324a);--mpark:light-dark(#cdebc5,#1d3a24);--mroad:light-dark(#ffffff,#3a4046);--mroadedge:light-dark(#dcd8cf,#2a2f34);--mhwy:light-dark(#fbd56b,#8a7230);--mhwyedge:light-dark(#e5b840,#6d5a25);--mlab:light-dark(#5f6368,#b0b6bb);--mpin:light-dark(#d93025,#ff6b5e);--shadow:light-dark(rgba(20,30,25,.10),rgba(0,0,0,.45))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(16px,2.4vw,32px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;font-weight:500;margin:0 0 10px}
+h2{font-size:clamp(20px,2.2vw,26px);line-height:1.15;font-weight:500;margin:0 0 6px}
+h3{font-size:16px;margin:0 0 6px;font-weight:700}
+p{margin:0 0 8px;max-width:72ch}
+.mute{color:var(--mute)}.small{font-size:14px}
+a{color:inherit}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--vpp);margin:0 0 4px}
+.lede{font-size:clamp(17px,1.6vw,19px);line-height:1.45;max-width:66ch;margin:0 0 8px}
+.qrow{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 4px}
+.q{flex:1 1 220px;border:1.5px solid var(--line);padding:10px 14px}
+.q b{display:block;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.q span{font-size:15px}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:2px solid var(--ink);margin-top:18px}
+nav.tabs a{padding:10px 16px;min-height:44px;text-decoration:none;font-weight:700;border:2px solid transparent;border-bottom:0;margin-bottom:-2px}
+nav.tabs a[aria-current=page]{border-color:var(--ink);background:var(--bg)}
+:focus-visible{outline:3px solid var(--vpp);outline-offset:2px}
+section[hidden],[hidden]{display:none!important}
+.sec{font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin:0 0 12px;color:var(--mute)}
+.card{border:1.5px solid var(--line);padding:clamp(14px,2vw,22px);margin-top:18px;background:var(--bg)}
+.card.lift{box-shadow:0 1px 2px var(--shadow),0 8px 24px var(--shadow)}
+/* node overview */
+.over{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:start}
+@media(max-width:860px){.over{grid-template-columns:minmax(0,1fr)}}
+.mapbox{position:relative;border:1px solid var(--line);box-shadow:0 1px 3px var(--shadow);overflow:hidden}
+.map{width:100%;display:block;aspect-ratio:4/3;background:var(--mland)}
+.map text{font-family:Roboto,"Hanken Grotesk",system-ui,sans-serif}
+.map .nb{font-size:11px;fill:var(--mlab);font-weight:500;paint-order:stroke;stroke:var(--mland);stroke-width:3px}
+.map .wl{font-size:10px;fill:light-dark(#4a7fb0,#7fb0dd);font-style:italic}
+.map .rl{font-size:8.5px;fill:var(--mlab)}
+.map .pk{font-size:9px;fill:light-dark(#3c7a36,#8fd18a);font-weight:500}
+.map .pinlab{font-size:12px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--mland);stroke-width:3.5px}
+.mapnote{position:absolute;left:8px;bottom:6px;font-size:11px;color:var(--mlab);background:color-mix(in srgb,var(--mland) 85%,transparent);padding:1px 6px}
+.mapkey{position:absolute;right:8px;top:8px;font-size:11px;background:var(--bg);border:1px solid var(--line);padding:4px 8px;display:flex;gap:10px}
+.mapkey i{display:inline-block;width:14px;height:10px;margin-right:4px;vertical-align:-1px}
+.nname{font-size:clamp(24px,2.6vw,30px);font-weight:500;margin:0 0 4px}
+.beats{display:grid;gap:0;margin-top:10px}
+.beat{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:14px;padding:10px 0;border-top:1px solid var(--line);align-items:baseline}
+.beat b{font-size:clamp(22px,2.4vw,28px);font-weight:500;line-height:1.1;font-variant-numeric:tabular-nums}
+.beat b.bad{color:var(--bad)}.beat b.vp{color:var(--vpp)}
+.beat span{font-size:15px}
+.beat em{display:block;font-style:normal;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
+@media(max-width:520px){.beat{grid-template-columns:minmax(0,1fr);gap:2px}}
+.nodebot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(16px,3vw,36px);margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+@media(max-width:820px){.nodebot{grid-template-columns:minmax(0,1fr)}}
+.pop b{font-size:clamp(26px,3vw,34px);font-weight:500;font-variant-numeric:tabular-nums;margin-right:8px}.pop span{color:var(--mute);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips span{font-size:13px;padding:3px 10px;background:var(--plane)}
+.needline{font-size:13px;color:var(--bad);margin-top:8px}
+.tl{list-style:none;margin:0;padding:0}.tl li{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.tl li b{color:var(--bad);font-variant-numeric:tabular-nums}
+/* controls */
+.ctl{padding:16px 18px;margin-top:18px}
+.ctl.core{background:var(--plane);border-left:5px solid var(--ink)}
+.ctl.tech{border:1.5px dashed var(--line);margin-top:10px}
+.cg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 28px;align-items:start}
+@media(max-width:860px){.cg{grid-template-columns:minmax(0,1fr)}}
+.c{padding:4px 0;display:flex;flex-direction:column}
+.c .lh{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;min-height:46px}.c .lh>:first-child{flex:1 1 auto}.c .lh output{flex:0 0 auto}
+.c label,.lab{font-weight:700;font-size:15px;line-height:1.25}
+.ctl.core .c label{font-size:16px}
+.c output{font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:40px;margin:2px 0;accent-color:var(--vpp)}
+.hint{font-size:13px;color:var(--mute);margin:2px 0 0;line-height:1.4}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.c .pills{min-height:40px;margin:2px 0 8px;align-items:center}
+.pills button{font:inherit;font-size:14px;min-height:40px;padding:6px 12px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.pills button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+details.adv{margin-top:8px}details.adv summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+/* chart */
+.charthead{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-end}
+.def{font-size:14px;color:var(--mute);max-width:70ch;margin:2px 0 0}
+.def b{color:var(--ink)}
+.chart{width:100%;height:420px;display:block;margin-top:10px}
+.chart text{fill:var(--mute);font:13px "Hanken Grotesk",system-ui,sans-serif}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:14px;height:12px;margin-right:6px;vertical-align:-1px}
+/* recommendation */
+.rec{margin-top:18px;border:1.5px solid var(--line);border-left-width:8px}
+.rec.good{border-left-color:var(--good)}.rec.mid{border-left-color:var(--amber)}.rec.bad{border-left-color:var(--bad)}
+.rechead{padding:16px 18px 12px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px}
+@media(max-width:820px){.rechead{grid-template-columns:minmax(0,1fr)}}
+.rec .kicker{font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
+.rec h2{font-size:clamp(24px,2.8vw,32px);margin:2px 0 6px}
+.rec.good h2{color:var(--good)}.rec.bad h2{color:var(--bad)}.rec.mid h2{color:var(--amber)}
+.rec p{margin:0;font-size:16px}
+.steps{margin:0;padding-left:20px;font-size:15px}.steps li{margin:3px 0}
+.who3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--line)}
+@media(max-width:620px){.who3{grid-template-columns:minmax(0,1fr)}}
+.who3 div{padding:12px 18px;border-top:5px solid var(--line)}
+.who3 div+div{border-left:1px solid var(--line)}
+.who3 div.rp{border-top-color:var(--rp)}.who3 div.ce{border-top-color:var(--ce)}.who3 div.vp{border-top-color:var(--vpp)}
+.who3 b{display:block;font-size:14px}.who3 strong{display:block;font-size:24px;font-weight:500;font-variant-numeric:tabular-nums}
+.who3 .y{color:var(--good)}.who3 .x{color:var(--bad)}.who3 .z{color:var(--mute)}
+.who3 small{font-size:13px;color:var(--mute)}
+.tag{font-size:13px;font-weight:700;padding:3px 10px;color:var(--bg);white-space:nowrap;display:inline-block}
+.tag.good{background:var(--good)}.tag.bad{background:var(--bad)}.tag.mid{background:var(--amber)}
+/* money flow */
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:12px}
+@media(max-width:820px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.flow div{padding:12px 14px;position:relative;background:var(--plane);border-right:3px solid var(--bg)}
+.flow div::after{content:"→";position:absolute;right:-12px;top:50%;transform:translateY(-50%);font-weight:700;color:var(--mute);z-index:1}
+.flow div:last-child::after{content:none}
+.flow b{display:block;font-size:clamp(22px,2.4vw,28px);font-weight:500;font-variant-numeric:tabular-nums}
+.flow span{font-size:13px;color:var(--mute)}
+.flow .k0{background:var(--plane)}.flow .k1{background:var(--cebg)}.flow .k2{background:var(--vppbg)}.flow .k3{background:var(--rpbg)}
+.split{display:flex;height:64px;margin:14px 0 6px;font-size:15px;font-weight:700;border-radius:4px;overflow:hidden}
+.split div{display:flex;flex-direction:column;justify-content:center;padding:0 12px;overflow:hidden;white-space:nowrap;color:var(--bg);line-height:1.2}
+.split div small{font-weight:500;font-size:12px;opacity:.9}
+/* stakeholders */
+.sp{display:inline-block;font-size:13px;font-weight:700;padding:1px 9px;margin:2px 2px 0 0;color:var(--bg)}
+.sp.rp{background:var(--rp)}.sp.ce{background:var(--ce)}.sp.vp{background:var(--vpp)}
+.pills.sk .rp{border-color:var(--rp);color:var(--rp)}.pills.sk .ce{border-color:var(--ce);color:var(--ce)}.pills.sk .vp{border-color:var(--vpp);color:var(--vpp)}
+.pills.sk .rp[aria-pressed=true]{background:var(--rp);color:var(--bg)}.pills.sk .ce[aria-pressed=true]{background:var(--ce);color:var(--bg)}.pills.sk .vp[aria-pressed=true]{background:var(--vpp);color:var(--bg)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.up{background:var(--goodbg);color:var(--good);font-weight:700}
+td.down{background:var(--badbg);color:var(--bad);font-weight:700}
+#stake th:not(:first-child){text-align:right}
+/* sources */
+.k{font-size:12px;font-weight:700;padding:2px 9px;white-space:nowrap;border-radius:999px;display:inline-block}
+.k.public{background:var(--vppbg);color:var(--vpp)}
+.k.derived{background:var(--tealbg);color:var(--teal)}
+.k.proxy{background:var(--amberbg);color:var(--amber)}
+.k.assumption{background:var(--plane);color:var(--mute);border:1px dashed var(--mute)}
+.k.need{background:var(--bad);color:var(--bg)}
+tr.needrow td{background:var(--badbg)}
+tr.needrow td:first-child{box-shadow:inset 4px 0 0 var(--bad);color:var(--bad);font-weight:700}
+#srct th button{font:inherit;font-weight:700;background:none;border:0;color:inherit;cursor:pointer;padding:0;min-height:32px;display:inline-flex;gap:4px;align-items:center}
+.fbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.fbar button{font:inherit;font-size:13px;font-weight:700;min-height:36px;padding:4px 12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;border-radius:999px}
+.fbar button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.story{background:var(--plane);padding:14px 16px}
+.math{border-top:1px solid var(--line);padding:12px 0}
+.math h4{margin:0 0 4px;font-size:16px}
+.eq{font-family:"Cambria Math","STIX Two Math",Georgia,serif;font-size:17px;background:var(--plane);padding:8px 12px;margin:6px 0;overflow-x:auto;white-space:nowrap}
+.eq var{font-style:italic}
+.math p,.math li{font-size:15px}
+.ex{font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band" style="padding-bottom:0"><div class="wrap">
+<p class="eyebrow">Con Edison planning decision · node by node</p>
+<h1>Build the upgrade on schedule, or defer it with VPPs?</h1>
+<p class="lede">Today Con Ed earns a return on substations it builds, not on VPP capacity it buys, so poles and wires win by default. This tool tests a new incentive: the regulator lets Con Ed keep a share of the customer savings from deferring an upgrade. Set the terms below and get a recommendation for this node.</p>
+<div class="qrow">
+<div class="q"><b>1 · The node</b><span>Where is the network short, and what would the fix cost?</span></div>
+<div class="q"><b>2 · The incentive</b><span>How much of the savings does Con Ed get, and how much does it pass to customers?</span></div>
+<div class="q"><b>3 · The call</b><span>Defer or build, and who comes out ahead: <span class="sp rp">Ratepayers</span><span class="sp ce">Con Ed</span><span class="sp vp">VPP providers</span></span></div>
+</div>
+<nav class="tabs" aria-label="Case studies">
+<a href="#parkview" id="t-parkview">Parkview, Bronx</a>
+<a href="#bensonhurst" id="t-bensonhurst">Bensonhurst, Brooklyn</a>
+<a href="#sources" id="t-sources">Sources, assumptions and methodology</a>
+</nav>
+</div></header>
+<main>
+<section id="v-node" class="band"><div class="wrap">
+
+<div class="card" style="margin-top:0">
+<h2 class="sec">1 · Node overview</h2>
+<div class="over">
+<div class="mapbox"><svg class="map" id="map" viewBox="0 0 400 300" role="img" aria-label="Street-map style schematic of the node's approximate served area"></svg>
+<div class="mapkey"><span><i style="background:var(--vpp);opacity:.3;border:1.5px dashed var(--vpp)"></i>Served area (approx.)</span></div>
+<div class="mapnote">Schematic street map · not to scale</div></div>
+<div><p class="eyebrow" id="nwhere"></p><h3 id="nname" class="nname"></h3><div class="beats" id="beats"></div></div>
+</div>
+<div class="nodebot">
+<div><h3>Who it serves</h3><div class="pop"><b id="popn"></b><span id="popl"></span></div><div class="chips" id="hoods"></div><p class="needline" id="hoodneed"></p></div>
+<div><h3>Stress history</h3><ol class="tl" id="tl"></ol></div>
+</div>
+</div>
+
+<div class="ctl core">
+<h2 class="sec">2 · Incentive tradeoffs</h2>
+<div class="cg">
+<div class="c"><div class="lh"><label for="target">How long should the upgrade be deferred?</label><output id="target-o"></output></div><input type="range" id="target" min="1" max="15" step="1"><p class="hint">Longer deferrals save more, because the bill is paid later. They also need more VPP capacity as load grows.</p></div>
+<div class="c"><div class="lh"><label for="reward">Con Ed's incentive, % of customer savings</label><output id="reward-o"></output></div><input type="range" id="reward" min="0" max="100" step="5"><p class="hint">What the regulator lets Con Ed claim from the savings. NY today: 30%. BQDM: 50%.</p></div>
+<div class="c"><div class="lh"><label for="keep">% of incentive Con Ed keeps as profit</label><output id="keep-o"></output></div><input type="range" id="keep" min="10" max="90" step="10"><p class="hint">The rest becomes the VPP incentive pool that pays customers.</p></div>
+</div></div>
+<div class="ctl tech">
+<h2 class="sec">Program design and technical inputs</h2>
+<div class="cg">
+<div class="c"><div class="lh"><label for="subsidy">Con Ed pays for new devices</label><output id="subsidy-o"></output></div><input type="range" id="subsidy" min="0" max="50" step="5"><p class="hint">% of a new home battery's cost ($4,592 per kW) paid from the VPP pool.</p></div>
+<div class="c"><div class="lh"><label for="inst">Capacity already installed</label><output id="inst-o"></output></div><input type="range" id="inst" min="0" max="100" step="5"><p class="hint">Batteries and smart devices already in homes; they need no purchase subsidy. 100% = enough for a 4-year deferral at 75% reliability.</p></div>
+<div class="c"><div class="lh"><span class="lab">Reliability of enrolled capacity</span></div><div class="pills" id="rel" role="group" aria-label="Reliability"><button type="button" data-v="low">Low 45%</button><button type="button" data-v="med">Medium 75%</button><button type="button" data-v="high">High 90%</button></div><p class="hint">Share of enrolled kW that shows up when called.</p></div>
+</div>
+<details class="adv"><summary>More inputs</summary><div class="cg">
+<div class="c"><div class="lh"><label for="g">Shortfall growth, MW a year</label><output id="g-o"></output></div><input type="range" id="g" min="0" max="10" step="0.25"><p class="hint">How fast peak load outgrows the network.</p></div>
+<div class="c"><div class="lh"><label for="smax">Most VPP a network could reach, % of peak</label><output id="smax-o"></output></div><input type="range" id="smax" min="10" max="30" step="1"><p class="hint">Ceiling on enrollment at any price.</p></div>
+<div class="c"><div class="lh"><label for="tax" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="tax" style="width:22px;height:22px"> Include Con Ed's income taxes in customer charges</label></div></div>
+</div></details>
+</div>
+
+<div class="card lift">
+<div class="charthead"><div><h2 class="sec" style="margin-bottom:4px">3 · Does the VPP cover the gap?</h2>
+<h2 style="margin:0">Firm VPP capacity vs. the shortfall</h2>
+<p class="def"><b>Shortfall</b> = how far peak load on the hottest afternoon exceeds what the network's equipment can safely carry. Without the upgrade, that many MW must come off the grid at peak. Firm VPP capacity has to stay above the line every deferred year.</p></div></div>
+<svg class="chart" id="chart" role="img" aria-label="Shortfall and firm VPP capacity by year"></svg>
+<div class="legend"><span><i style="background:var(--bad);height:3px;vertical-align:3px"></i>Shortfall to cover</span><span><i style="background:linear-gradient(var(--vpp2),var(--vpp))"></i>Firm VPP capacity</span><span><i style="background:var(--vppbg)"></i>Enrolled (before reliability)</span><span><i style="background:var(--plane);border:1px solid var(--line)"></i>Years deferred</span></div>
+</div>
+
+<div class="rec" id="rec">
+<div class="rechead">
+<div><span class="kicker">Recommendation for this node</span><h2 id="rech"></h2><p id="recp"></p><p style="margin-top:8px"><span class="tag" id="tag"></span></p></div>
+<div><span class="kicker">Next steps</span><ol class="steps" id="steps"></ol></div>
+</div>
+<div class="who3" id="who3"></div>
+</div>
+
+<div class="card">
+<h2>Where the savings go</h2>
+<p class="def" id="pooltxt"></p>
+<div class="flow" id="flow"></div>
+<div class="split" id="split"></div>
+</div>
+
+<div class="card">
+<div class="charthead"><h2 style="margin:0">Who's better off</h2>
+<div class="pills sk" id="who" role="group" aria-label="Stakeholder"><button type="button" data-v="rp" class="rp">Ratepayers</button><button type="button" data-v="ce" class="ce">Con Ed</button><button type="button" data-v="vpp" class="vp">VPP providers</button></div></div>
+<div class="scroll" style="margin-top:10px"><table id="stake"></table></div>
+<p class="mute small" style="margin-top:6px">Green = better than building on schedule; red = worse. Present values in 2026 dollars.</p>
+</div>
+</div></section>
+
+<section id="v-sources" class="band" hidden><div class="wrap">
+<h2>Sources, assumptions and methodology</h2>
+<div class="story" style="margin:10px 0 20px">
+<h3>The idea in plain words</h3>
+<ol class="small" style="margin:0;padding-left:20px">
+<li>A neighborhood's wires will be overloaded on the hottest afternoons. The usual fix is a costly upgrade that customers pay for over 40 years.</li>
+<li>If the upgrade waits, customers pay later, and money paid later costs less. That difference is the customer savings.</li>
+<li>The regulator gives Con Ed a share of those savings as an incentive. Con Ed keeps some as profit and uses the rest to pay customers whose batteries and smart devices cut load on call: a virtual power plant (VPP).</li>
+<li>More money brings more sign-ups. Only the share that reliably shows up counts.</li>
+<li>If that reliable capacity covers the shortfall every deferred year, the upgrade can wait. Then we check who is better off than if Con Ed built on schedule.</li>
+</ol>
+</div>
+<h3>Where every number comes from</h3>
+<div class="fbar" id="fbar" role="group" aria-label="Filter by status"></div>
+<div class="scroll"><table class="stack" id="srct"><thead><tr><th><button type="button" data-c="0">Input <span aria-hidden="true">↕</span></button></th><th>Value</th><th><button type="button" data-c="2">Status <span aria-hidden="true">↕</span></button></th><th>Source</th></tr></thead><tbody id="src"></tbody></table></div>
+<p class="mute small" style="margin-top:6px">Public = filing or official source · Derived = calculated from public numbers · Proxy = nearby or broader area · Assumption = our choice · <b style="color:var(--bad)">Data need = for the team to source</b>. Click a column heading to sort.</p>
+
+<h3 style="margin-top:28px">Methodology: the math behind the model</h3>
+<p class="small">Money is in millions of 2026 dollars, capacity in MW, years are calendar years. Symbols: <var>K</var> upgrade cost, <var>C</var> network capability, <var>S</var><sub>0</sub> first-year shortfall, <var>g</var> shortfall growth, <var>t</var><sub>0</sub> year the upgrade is needed, <var>D</var> deferral length. The worked example is Parkview at the default settings (3-year deferral, 80% incentive, 50% kept, medium reliability, 9.4 MW installed, 30% subsidy).</p>
+<div id="mathbox"></div>
+</div></section>
+</main>
