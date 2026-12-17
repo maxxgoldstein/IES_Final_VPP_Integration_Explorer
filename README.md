@@ -55,6 +55,7 @@ Today Con Ed earns a regulated return (9.4% ROE) on substations it builds, but n
 | `artifact/index.html` | The explorer as one self-contained file | Double-click to open it in any browser |
 | `artifact/src/` | The explorer's source in 5 pieces (`page.html`, `methodology.html`, `model.js`, `sources.js`, `ui.js`) | Editing the explorer |
 | `artifact/build.sh` | Puts the pieces back together into `index.html` | Run after editing anything in `src/` |
+| `screenshots/` | Full-page captures of the explorer in 7 states (see section 3a) | Figures for the paper or slides, or a quick look without opening the file |
 | `notes/` | Earlier working files: the first indifference calculation, the question lists, the Bensonhurst round-2 notes, the node comparison | Background only. **Some numbers in these files are superseded** (for example ROE 9.7% → 9.4%, and the old enrollment curve). If they disagree with the CSVs or `MODEL_SPEC.md`, the CSVs and spec win. |
 
 ## 3. How to rebuild or change the explorer
@@ -67,6 +68,20 @@ Notes:
 - The page loads one web font from Google Fonts. Everything else is inline, with no other dependencies.
 - If you change the model math, change it in **both** `artifact/src/model.js` and `model/vpp_model.py`. Then run `python model/vpp_model.py` and check that the Parkview default still gives savings $34.77M and price $166.49 (or explain why it changed).
 - If you add a source, add it to **both** `artifact/src/sources.js` (the `SRC` array) and `data/sources_assumptions.csv`.
+
+## 3a. Screenshots of the explorer
+
+Full-page captures (1280 px wide) taken Dec 17, 2026 from `artifact/index.html`. Use them as paper figures or appendix images.
+
+| File | What it shows |
+|---|---|
+| `screenshots/01_parkview_default_defer_3yrs_all_win.png` | Parkview with default settings: defer 3 years, all 3 stakeholders better off |
+| `screenshots/02_parkview_ny_30pct_incentive.png` | Parkview at a 30% incentive (closer to NY's current shared-savings levels): defer 1 year only if the incentive improves, Con Ed loses $2.7M |
+| `screenshots/03_parkview_no_installed_capacity_build.png` | Parkview with no installed home batteries: VPPs can't cover the shortfall, build on schedule |
+| `screenshots/04_parkview_5yr_high_reliability.png` | Parkview with a 5-year target and high reliability |
+| `screenshots/05_bensonhurst_build_on_schedule.png` | Bensonhurst: the pool is too small, build on schedule |
+| `screenshots/06_sources_and_methodology.png` | Sources, assumptions and the full methodology math |
+| `screenshots/07_sources_filtered_data_needs.png` | Sources table filtered to the open data needs (red) |
 
 ## 4. Next steps (suggested split, adjust as needed)
 
